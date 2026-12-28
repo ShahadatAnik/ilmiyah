@@ -2,11 +2,33 @@ import { createRouter } from "@tanstack/react-router"
 import { DefaultErrorComponent } from "@/components/error-boundary"
 import { NotFound } from "@/components/not-found"
 import { PageSkeleton } from "@/components/skeletons"
+import { DEFAULT_LOCALE, type Locale, localeOfPath, localizePath, stripLocale } from "@/lib/locale"
 import { routeTree } from "./routeTree.gen"
+
+/**
+ * English pages are the same routes under /en: the prefix is stripped from the address before
+ * routes are matched and put back on every link. The language is that of the first address the
+ * router reads (one router per request on the server, per page load in the browser).
+ */
+function localeRewrite() {
+  let locale: Locale | undefined
+  return {
+    input: ({ url }: { url: URL }) => {
+      locale ??= localeOfPath(url.pathname)
+      url.pathname = stripLocale(url.pathname)
+      return url
+    },
+    output: ({ url }: { url: URL }) => {
+      url.pathname = localizePath(url.pathname, locale ?? DEFAULT_LOCALE)
+      return url
+    },
+  }
+}
 
 export function getRouter() {
   return createRouter({
     routeTree,
+    rewrite: localeRewrite(),
     scrollRestoration: true,
     defaultPreload: "intent",
     defaultPreloadStaleTime: 0,

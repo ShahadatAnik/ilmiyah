@@ -1,4 +1,5 @@
-import { useId } from "react"
+import { useId, useMemo } from "react"
+import { useI18n } from "@/components/locale-provider"
 import { Picker, type PickerGroup } from "@/components/picker"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
 import { updatePrayerSettings, usePrayerState } from "@/hooks/use-prayer"
@@ -11,38 +12,47 @@ import {
   methodOf,
 } from "@/lib/prayer-settings"
 
-const methodGroups: PickerGroup[] = [
-  {
-    key: "methods",
-    options: METHODS.map((m) => ({ value: m.id, label: m.label, description: m.description })),
-  },
-]
-
 /** Calculation method and Asr; on the prayer-times page and in Reader settings. */
 export function PrayerSettingsFields() {
+  const { t } = useI18n()
+  const methodGroups = useMemo<PickerGroup[]>(
+    () => [
+      {
+        key: "methods",
+        options: METHODS.map((m) => ({
+          value: m.id,
+          label: t(m.label, m.labelBn),
+          description: t(m.description, m.descriptionBn),
+        })),
+      },
+    ],
+    [t]
+  )
   const state = usePrayerState()
   const settings = state?.settings ?? defaultPrayerSettings
+  const method = methodOf(settings.method)
+  const asr = ASR_LABELS[settings.asr]
   const ids = { method: useId(), asr: useId() }
   return (
     <div className="space-y-5">
       <div className="space-y-1.5">
         <label htmlFor={ids.method} className="text-sm font-medium">
-          Calculation method
+          {t("Calculation method", "হিসাব পদ্ধতি")}
         </label>
         <Picker
           id={ids.method}
           value={settings.method}
           groups={methodGroups}
           defaultValue={defaultPrayerSettings.method}
-          searchPlaceholder="Search methods or countries"
-          emptyText="No method by that name."
-          onChange={(method) => updatePrayerSettings({ method: method as MethodId })}
-          current={{ label: methodOf(settings.method).label }}
+          searchPlaceholder={t("Search methods or countries", "পদ্ধতি বা দেশের নাম খুঁজুন")}
+          emptyText={t("No method by that name.", "এই নামে কোনো পদ্ধতি নেই।")}
+          onChange={(id) => updatePrayerSettings({ method: id as MethodId })}
+          current={{ label: t(method.label, method.labelBn) }}
         />
       </div>
       <div className="space-y-1.5">
         <p id={ids.asr} className="text-sm font-medium">
-          Asr time
+          {t("Asr time", "আসরের সময়")}
         </p>
         <ToggleGroup
           type="single"
@@ -56,14 +66,16 @@ export function PrayerSettingsFields() {
             <ToggleGroupItem
               key={madhab}
               value={madhab}
-              title={ASR_LABELS[madhab].description}
+              title={t(ASR_LABELS[madhab].description, ASR_LABELS[madhab].descriptionBn)}
               className="h-9 flex-1"
             >
-              {ASR_LABELS[madhab].label}
+              {t(ASR_LABELS[madhab].label, ASR_LABELS[madhab].labelBn)}
             </ToggleGroupItem>
           ))}
         </ToggleGroup>
-        <p className="text-xs text-muted-foreground">{ASR_LABELS[settings.asr].description}.</p>
+        <p className="text-xs text-muted-foreground">
+          {t(`${asr.description}.`, `${asr.descriptionBn}।`)}
+        </p>
       </div>
     </div>
   )

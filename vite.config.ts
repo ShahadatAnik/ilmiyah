@@ -5,6 +5,7 @@ import { tanstackStart } from "@tanstack/react-start/plugin/vite"
 import viteReact from "@vitejs/plugin-react"
 import { defineConfig } from "vite"
 import { articles } from "./scripts/plugins/vite-articles.ts"
+import { localizePath } from "./src/lib/locale.ts"
 import { ogImagePath, type Page, pageSlug, pages, postPages } from "./src/lib/pages.ts"
 import { site } from "./src/lib/site.ts"
 
@@ -58,6 +59,10 @@ function sourcesOf(page: Page): string[] {
         `src/data/quran/${String(page.surah.number).padStart(3, "0")}.json`,
       ]
     default:
+      if (page.path === "/quran-data") {
+        return ["src/routes/quran-data.tsx", "src/data/quran-stats.json"]
+      }
+      if (page.path === "/listen") return ["src/routes/listen.tsx", "src/content/videos.ts"]
       return [`src/routes${page.path}.tsx`, `src/routes${page.path}.index.tsx`]
   }
 }
@@ -69,14 +74,19 @@ const priority = (page: Page) =>
       ? 0.7
       : 0.6
 
-/** Every page to prerender, with its sitemap metadata. */
-const prerenderPages = [
+/** Every page in Bangla, the default language, with its sitemap metadata. */
+const banglaPages = [
   {
     path: "/",
     sitemap: {
       priority: 1,
       changefreq: "weekly" as const,
-      lastmod: lastModified("src/routes/index.tsx", "src/lib/pages.ts", ...postFiles),
+      lastmod: lastModified(
+        "src/routes/index.tsx",
+        "src/lib/pages.ts",
+        "src/lib/pages-bn.ts",
+        ...postFiles
+      ),
       images: image("home"),
     },
   },
@@ -85,13 +95,37 @@ const prerenderPages = [
     sitemap: {
       priority: priority(page),
       changefreq: "monthly" as const,
-      lastmod: lastModified(...sourcesOf(page), "src/lib/pages.ts"),
+      lastmod: lastModified(...sourcesOf(page), "src/lib/pages.ts", "src/lib/pages-bn.ts"),
       images: image(pageSlug(page)),
     },
   })),
   // Personal reading history: prerendered so it loads with a 200, but kept out of the sitemap
   // (the page itself is noindex).
   { path: "/history", sitemap: { exclude: true } },
+]
+
+const articlePaths = new Set(postPages.map((page) => page.path))
+
+/**
+ * The same pages in English, under /en. Articles are one Bangla text in both, with /blog/… as
+ * the canonical address, so their /en copies stay out of the sitemap.
+ */
+const englishPages = banglaPages.map((page) => ({
+  path: localizePath(page.path, "en"),
+  sitemap: articlePaths.has(page.path) ? { exclude: true } : page.sitemap,
+}))
+
+/** Every page to prerender. */
+const prerenderPages = [
+  ...banglaPages,
+  ...englishPages,
+  // The English twin of the shell below, for unknown addresses under /en. The header is what
+  // makes a prerendered page a shell (TanStack Start sets it for its own /_shell.html).
+  {
+    path: "/en/404",
+    prerender: { headers: { "X-TSS_SHELL": "true" } },
+    sitemap: { exclude: true },
+  },
 ]
 
 export default defineConfig({

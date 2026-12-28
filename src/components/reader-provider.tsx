@@ -9,6 +9,7 @@ import {
   useState,
 } from "react"
 import { toast } from "sonner"
+import { useI18n } from "@/components/locale-provider"
 import { usePersistedState } from "@/hooks/use-persisted-state"
 import { ayahAudioUrl, getReciter } from "@/lib/audio"
 import {
@@ -102,6 +103,7 @@ const AUDIO_EVENTS = [
 ] as const
 
 function useAudioEngine(reciterId: string) {
+  const { t, n, surahName } = useI18n()
   /** The element that is playing (or last played). */
   const audioRef = useRef<HTMLAudioElement | null>(null)
   /** A second element that buffers the next ayah while the current one finishes. */
@@ -195,13 +197,16 @@ function useAudioEngine(reciterId: string) {
             return
           }
           setState((s) => ({ ...s, playing: false, buffering: false }))
-          toast.error("Couldn't play the recitation", {
-            description: "Check your connection and try again.",
+          toast.error(t("Couldn't play the recitation", "তিলাওয়াত চালানো যায়নি"), {
+            description: t(
+              "Check your connection and try again.",
+              "ইন্টারনেট সংযোগ দেখে আবার চেষ্টা করুন।"
+            ),
           })
         })
       void start(audio)
     },
-    [getAudio]
+    [getAudio, t]
   )
 
   const stop = useCallback(() => {
@@ -239,8 +244,11 @@ function useAudioEngine(reciterId: string) {
     error: (audio) => {
       if (!audio.getAttribute("src")) return
       setState(idle)
-      toast.error("Couldn't load the recitation", {
-        description: "The audio server didn't respond. Try another reciter in Reader settings.",
+      toast.error(t("Couldn't load the recitation", "তিলাওয়াত আনা যায়নি"), {
+        description: t(
+          "The audio server didn't respond. Try another reciter in Reader settings.",
+          "অডিও সার্ভার সাড়া দেয়নি। পাঠ সেটিংস থেকে অন্য ক্বারী বেছে দেখুন।"
+        ),
       })
     },
   }
@@ -251,7 +259,7 @@ function useAudioEngine(reciterId: string) {
     if (!track || !("mediaSession" in navigator)) return
     const surah = getSurah(track.surah)
     navigator.mediaSession.metadata = new MediaMetadata({
-      title: `${surah?.name ?? "Surah"} ${track.surah}:${track.ayah}`,
+      title: `${surah ? surahName(surah) : ""} ${n(`${track.surah}:${track.ayah}`)}`,
       artist: getReciter(reciterRef.current).name,
       album: "ILMIYAH",
       artwork: [{ src: "/icon-512.png", sizes: "512x512", type: "image/png" }],
@@ -260,7 +268,7 @@ function useAudioEngine(reciterId: string) {
     navigator.mediaSession.setActionHandler("pause", () => audioRef.current?.pause())
     navigator.mediaSession.setActionHandler("nexttrack", () => step(1))
     navigator.mediaSession.setActionHandler("previoustrack", () => step(-1))
-  }, [state, step])
+  }, [state, step, n, surahName])
 
   // Release the audio elements when the app unmounts.
   useEffect(

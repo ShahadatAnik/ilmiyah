@@ -2,6 +2,7 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router"
 import { RotateCcw, SearchX, X } from "lucide-react"
 import { useEffect, useId, useMemo, useState } from "react"
 import { EditionPicker } from "@/components/edition-picker"
+import { useI18n, useLocalizedPage } from "@/components/locale-provider"
 import { PageGuide } from "@/components/page-guide"
 import { IconTile, PageLayout } from "@/components/page-layout"
 import { SearchResultsSkeleton, SearchSkeleton } from "@/components/skeletons"
@@ -18,7 +19,7 @@ import { highlight, MIN_SEARCH_LENGTH, type SearchMatch } from "@/lib/search"
 import { pageSeo } from "@/lib/seo"
 import { ayahId, getSurah } from "@/lib/surahs"
 
-const page = pageByPath.search
+const registered = pageByPath.search
 const PAGE_SIZE = 50
 /** Name of the default edition, shown before the full list has loaded. */
 const knownEditions = { [DEFAULT_SEARCH_EDITION]: "Muhiuddin Khan" }
@@ -37,7 +38,7 @@ export const Route = createFileRoute("/search")({
         ? search.edition
         : undefined,
   }),
-  head: () => pageSeo(page),
+  head: ({ match }) => pageSeo(registered, match.context.locale),
   component: SearchRoute,
   pendingComponent: SearchSkeleton,
 })
@@ -68,6 +69,8 @@ function groupBySurah(matches: readonly SearchMatch[]) {
 }
 
 function SearchRoute() {
+  const { t, n, surahName, surahMeaning } = useI18n()
+  const page = useLocalizedPage(registered)
   const params = Route.useSearch()
   const navigate = useNavigate({ from: "/search" })
   const [query, setQuery, queryRestored] = usePersistedState("search-query", "", (v) =>
@@ -140,7 +143,7 @@ function SearchRoute() {
       <div className="grid grid-cols-1 gap-4 rounded-2xl bg-card p-4 ring-1 ring-foreground/10 sm:grid-cols-[1fr_1.4fr] sm:p-6">
         <div className="space-y-1.5">
           <label htmlFor={ids.edition} className="text-sm font-medium">
-            Search in
+            {t("Search in", "কোথায় খুঁজবেন")}
           </label>
           <EditionPicker
             id={ids.edition}
@@ -153,20 +156,20 @@ function SearchRoute() {
             pending={!arrived || !editionRestored}
             defaultValue={DEFAULT_SEARCH_EDITION}
             knownNames={knownEditions}
-            placeholder="Search language, translator or script"
+            placeholder={t("Search language, translator or script", "ভাষা, অনুবাদক বা লিপি খুঁজুন")}
           />
           {editions.status === "error" ? (
             <p className="text-xs text-destructive" role="alert">
-              Couldn't load the list of translations.{" "}
+              {t("Couldn't load the list of translations.", "অনুবাদের তালিকা আনা যায়নি।")}{" "}
               <button type="button" className="underline" onClick={editions.retry}>
-                Try again
+                {t("Try again", "আবার চেষ্টা করুন")}
               </button>
             </p>
           ) : null}
         </div>
         <div className="space-y-1.5">
           <label htmlFor={ids.query} className="text-sm font-medium">
-            Word or phrase
+            {t("Word or phrase", "শব্দ বা বাক্যাংশ")}
           </label>
           <div className="relative">
             <Input
@@ -174,7 +177,11 @@ function SearchRoute() {
               type="search"
               value={query}
               onChange={(event) => setQuery(event.target.value)}
-              placeholder={edition.startsWith("bn") ? "যেমন: দয়া, জান্নাত" : "e.g. mercy, patience"}
+              placeholder={
+                edition.startsWith("bn")
+                  ? "যেমন: দয়া, জান্নাত"
+                  : t("e.g. mercy, patience", "যেমন mercy, patience")
+              }
               dir={rtl ? "rtl" : undefined}
               className="h-9 pr-16"
               autoComplete="off"
@@ -185,7 +192,7 @@ function SearchRoute() {
                 <Button
                   variant="ghost"
                   size="icon-sm"
-                  aria-label="Clear search"
+                  aria-label={t("Clear search", "লেখা মুছুন")}
                   onClick={() => setQuery("")}
                 >
                   <X />
@@ -198,31 +205,40 @@ function SearchRoute() {
 
       <section aria-labelledby="results-heading" className="mt-8">
         <h2 id="results-heading" className="sr-only">
-          Results
+          {t("Results", "ফলাফল")}
         </h2>
         <p aria-live="polite" className="mb-4 text-sm text-muted-foreground">
           {tooShort
-            ? `Type at least ${MIN_SEARCH_LENGTH} letters to search.`
+            ? t(
+                `Type at least ${MIN_SEARCH_LENGTH} letters to search.`,
+                `খুঁজতে কমপক্ষে ${n(MIN_SEARCH_LENGTH)}টি অক্ষর লিখুন।`
+              )
             : search.status === "loading"
-              ? `Searching for “${search.term}”…`
+              ? t(`Searching for “${search.term}”…`, `“${search.term}” খোঁজা হচ্ছে…`)
               : search.status === "done" && matches.length > 0
-                ? `${matches.length} ${matches.length === 1 ? "ayah matches" : "ayahs match"} “${search.term}”.`
+                ? t(
+                    `${matches.length} ${matches.length === 1 ? "ayah matches" : "ayahs match"} “${search.term}”.`,
+                    `“${search.term}” আছে ${n(matches.length)}টি আয়াতে।`
+                  )
                 : search.status === "idle"
-                  ? "Results appear here as you type."
+                  ? t("Results appear here as you type.", "লেখার সঙ্গে সঙ্গে ফল এখানে আসবে।")
                   : ""}
         </p>
 
         {search.status === "error" ? (
           <Empty className="rounded-xl ring-1 ring-foreground/10">
             <EmptyHeader>
-              <EmptyTitle>The search didn't go through</EmptyTitle>
+              <EmptyTitle>{t("The search didn't go through", "খোঁজা সম্ভব হয়নি")}</EmptyTitle>
               <EmptyDescription>
-                {search.message}. Check your connection and try again.
+                {t(
+                  `${search.message}. Check your connection and try again.`,
+                  "ইন্টারনেট সংযোগ দেখে আবার চেষ্টা করুন।"
+                )}
               </EmptyDescription>
             </EmptyHeader>
             <Button variant="outline" onClick={search.retry}>
               <RotateCcw />
-              Try again
+              {t("Try again", "আবার চেষ্টা করুন")}
             </Button>
           </Empty>
         ) : search.status === "done" && matches.length === 0 ? (
@@ -231,10 +247,14 @@ function SearchRoute() {
               <EmptyMedia variant="icon">
                 <SearchX />
               </EmptyMedia>
-              <EmptyTitle>No ayah contains “{search.term}”</EmptyTitle>
+              <EmptyTitle>
+                {t(`No ayah contains “${search.term}”`, `“${search.term}” কোনো আয়াতে নেই`)}
+              </EmptyTitle>
               <EmptyDescription>
-                The search matches this translation's exact spelling. Try a shorter word, another
-                spelling or another translation.
+                {t(
+                  "The search matches this translation's exact spelling. Try a shorter word, another spelling or another translation.",
+                  "এই অনুবাদে শব্দটি যে বানানে আছে, সেই বানানেই খোঁজা হয়। ছোট শব্দ, অন্য বানান বা অন্য অনুবাদ দিয়ে দেখুন।"
+                )}
               </EmptyDescription>
             </EmptyHeader>
           </Empty>
@@ -253,19 +273,23 @@ function SearchRoute() {
         <div className="space-y-8">
           {groupBySurah(matches.slice(0, shown)).map((group) => {
             const surah = getSurah(group.surah)
+            if (!surah) return null
             return (
-              <section key={`${group.surah}-${group.matches[0]?.ayah}`} aria-label={surah?.name}>
+              <section
+                key={`${group.surah}-${group.matches[0]?.ayah}`}
+                aria-label={surahName(surah)}
+              >
                 <h3 className="mb-2 flex items-baseline gap-2 font-semibold">
-                  {surah?.number}. {surah?.name}
+                  {n(surah.number)}. {surahName(surah)}
                   <span className="text-xs font-normal text-muted-foreground">
-                    {surah?.meaning}
+                    {surahMeaning(surah)}
                   </span>
                   <span
                     lang="ar"
                     dir="rtl"
                     className="ml-auto font-arabic text-lg font-normal text-gold"
                   >
-                    {surah?.arabic}
+                    {surah.arabic}
                   </span>
                 </h3>
                 <ol className="divide-y divide-border/50 rounded-xl bg-card ring-1 ring-foreground/10">
@@ -278,7 +302,7 @@ function SearchRoute() {
                         className="flex gap-4 px-4 py-3 transition-colors outline-none hover:bg-accent/50 focus-visible:bg-accent/50"
                       >
                         <span className="w-14 shrink-0 pt-0.5 text-sm font-semibold text-gold tabular-nums">
-                          {match.surah}:{match.ayah}
+                          {n(`${match.surah}:${match.ayah}`)}
                         </span>
                         <span
                           lang={lang}
@@ -303,8 +327,11 @@ function SearchRoute() {
 
         {matches.length > shown ? (
           <div className="mt-6 flex justify-center">
-            <Button variant="outline" onClick={() => setShown((n) => n + PAGE_SIZE)}>
-              Show {Math.min(PAGE_SIZE, matches.length - shown)} more of {matches.length - shown}
+            <Button variant="outline" onClick={() => setShown((count) => count + PAGE_SIZE)}>
+              {t(
+                `Show ${Math.min(PAGE_SIZE, matches.length - shown)} more of ${matches.length - shown}`,
+                `আরও ${n(Math.min(PAGE_SIZE, matches.length - shown))}টি দেখুন (বাকি ${n(matches.length - shown)}টি)`
+              )}
             </Button>
           </div>
         ) : null}

@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router"
+import { useLocalizedPage } from "@/components/locale-provider"
 import { PageGuide } from "@/components/page-guide"
 import { IconTile, PageLayout } from "@/components/page-layout"
 import { PrayerDashboard } from "@/components/prayer-times"
@@ -6,10 +7,10 @@ import { PrayerTimesSkeleton } from "@/components/skeletons"
 import { pageByPath } from "@/lib/pages"
 import { pageSeo } from "@/lib/seo"
 
-const page = pageByPath.prayerTimes
+const registered = pageByPath.prayerTimes
 
 export const Route = createFileRoute("/prayer-times")({
-  head: () => pageSeo(page),
+  head: ({ match }) => pageSeo(registered, match.context.locale),
   component: PrayerTimesRoute,
   pendingComponent: PrayerTimesSkeleton,
 })
@@ -19,6 +20,7 @@ export const Route = createFileRoute("/prayer-times")({
  * clock, so the prerendered page has the frame, guide and FAQ, and the times fill in on load.
  */
 function PrayerTimesRoute() {
+  const page = useLocalizedPage(registered)
   return (
     <PageLayout
       crumb={page.title}

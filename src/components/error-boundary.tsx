@@ -1,5 +1,6 @@
 import { type ErrorComponentProps, Link, useRouter } from "@tanstack/react-router"
 import { RefreshCw, TriangleAlert } from "lucide-react"
+import { useI18n } from "@/components/locale-provider"
 import { Button } from "@/components/ui/button"
 import {
   Empty,
@@ -12,6 +13,7 @@ import {
 
 export function DefaultErrorComponent({ error, reset }: ErrorComponentProps) {
   const router = useRouter()
+  const { t } = useI18n()
 
   return (
     <div className="mx-auto flex w-full max-w-2xl flex-1 items-center px-4 py-16">
@@ -20,11 +22,14 @@ export function DefaultErrorComponent({ error, reset }: ErrorComponentProps) {
           <EmptyMedia variant="icon" className="bg-destructive/10 text-destructive">
             <TriangleAlert />
           </EmptyMedia>
-          <EmptyTitle>Something went wrong</EmptyTitle>
+          <EmptyTitle>{t("Something went wrong", "কোনো একটা সমস্যা হয়েছে")}</EmptyTitle>
           <EmptyDescription>
             {import.meta.env.DEV && error instanceof Error
               ? error.message
-              : "An unexpected error occurred. Please try again."}
+              : t(
+                  "An unexpected error occurred. Please try again.",
+                  "অপ্রত্যাশিত একটি সমস্যা হয়েছে। আবার চেষ্টা করুন।"
+                )}
           </EmptyDescription>
         </EmptyHeader>
         <EmptyContent className="flex-row justify-center">
@@ -35,10 +40,10 @@ export function DefaultErrorComponent({ error, reset }: ErrorComponentProps) {
             }}
           >
             <RefreshCw />
-            Try again
+            {t("Try again", "আবার চেষ্টা করুন")}
           </Button>
           <Button variant="outline" asChild>
-            <Link to="/">Go home</Link>
+            <Link to="/">{t("Go home", "হোমে যান")}</Link>
           </Button>
         </EmptyContent>
       </Empty>

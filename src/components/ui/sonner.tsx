@@ -9,11 +9,11 @@ import { Toaster as Sonner, type ToasterProps } from "sonner"
 import { useTheme } from "@/components/theme-provider"
 
 const Toaster = ({ ...props }: ToasterProps) => {
-  const { resolvedTheme } = useTheme()
+  const { theme } = useTheme()
 
   return (
     <Sonner
-      theme={resolvedTheme}
+      theme={theme}
       className="group"
       icons={{
         success: <CircleCheckIcon className="size-4" />,

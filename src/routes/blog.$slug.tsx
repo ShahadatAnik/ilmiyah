@@ -2,6 +2,7 @@ import { createFileRoute, Link, notFound } from "@tanstack/react-router"
 import { Info } from "lucide-react"
 import { ArticleBody } from "@/components/article-body"
 import { CopyButton } from "@/components/copy-button"
+import { useI18n } from "@/components/locale-provider"
 import { PageGuide } from "@/components/page-guide"
 import { PageLayout } from "@/components/page-layout"
 import { ArticleSkeleton } from "@/components/skeletons"
@@ -28,9 +29,9 @@ export const Route = createFileRoute("/blog/$slug")({
     if (!load) throw notFound()
     return { blocks: await load() }
   },
-  head: ({ params }) => {
+  head: ({ params, match }) => {
     const page = getPostPage(params.slug)
-    return page ? pageSeo(page) : {}
+    return page ? pageSeo(page, match.context.locale) : {}
   },
   component: PostRoute,
   pendingComponent: ArticleSkeleton,
@@ -79,6 +80,7 @@ function SeriesNav({ page }: { page: PostPage }) {
 }
 
 function PostRoute() {
+  const { t } = useI18n()
   const { slug } = Route.useParams()
   const { blocks } = Route.useLoaderData()
   const page = postPageFor(slug)
@@ -87,7 +89,7 @@ function PostRoute() {
 
   return (
     <PageLayout
-      trail={[{ label: "Articles", link: pageByPath.blog.link }]}
+      trail={[{ label: t("Articles", "প্রবন্ধ"), link: pageByPath.blog.link }]}
       crumb={post.shortTitle}
       title={post.title}
       lang="bn"
@@ -102,8 +104,8 @@ function PostRoute() {
       actions={
         <CopyButton
           value={absoluteUrl(page.path)}
-          label="Copy link"
-          successMessage="Article link copied"
+          label={t("Copy link", "লিংক কপি করুন")}
+          successMessage={t("Article link copied", "প্রবন্ধের লিংক কপি হয়েছে")}
         />
       }
       width="reading"

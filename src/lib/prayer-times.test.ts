@@ -234,6 +234,8 @@ describe("formatting", () => {
     expect(formatCountdown(61_000)).toBe("2m")
     expect(formatCountdown(72 * 60_000)).toBe("1h 12m")
     expect(formatCountdown(2 * 3_600_000)).toBe("2h")
+    expect(formatCountdown(72 * 60_000, "bn")).toBe("১ ঘণ্টা ১২ মিনিট")
+    expect(formatCountdown(30_000, "bn")).toBe("এক মিনিটেরও কম")
   })
 })
 

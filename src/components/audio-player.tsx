@@ -1,6 +1,7 @@
 import { Link } from "@tanstack/react-router"
 import { Loader2, Pause, Play, SkipBack, SkipForward, X } from "lucide-react"
 import { useEffect, useState } from "react"
+import { useI18n } from "@/components/locale-provider"
 import { useAudio, useAudioTime, useReader } from "@/components/reader-provider"
 import { Button } from "@/components/ui/button"
 import { Slider } from "@/components/ui/slider"
@@ -33,6 +34,7 @@ function useSmoothPosition() {
 
 /** Fixed player bar, shown while an ayah is loaded. One player serves the whole site. */
 export function AudioPlayer() {
+  const { t, n, surahName } = useI18n()
   const audio = useAudio()
   const time = useAudioTime()
   const current = useSmoothPosition()
@@ -50,7 +52,7 @@ export function AudioPlayer() {
       {/* Keeps the end of the page clear of the fixed bar. */}
       <div aria-hidden="true" className="h-20" />
       <section
-        aria-label="Recitation player"
+        aria-label={t("Recitation player", "তিলাওয়াত প্লেয়ার")}
         className="fixed inset-x-0 bottom-0 z-40 border-t border-border/60 bg-background/90 pb-safe backdrop-blur-lg [view-transition-name:audio-player] supports-backdrop-filter:bg-background/75"
       >
         <div className="mx-auto flex max-w-6xl items-center gap-2 px-3 py-2 sm:gap-4 sm:px-6">
@@ -58,7 +60,7 @@ export function AudioPlayer() {
             <Button
               variant="ghost"
               size="icon"
-              aria-label="Previous ayah"
+              aria-label={t("Previous ayah", "আগের আয়াত")}
               disabled={track.ayah <= 1}
               onClick={() => audio.step(-1)}
             >
@@ -67,7 +69,7 @@ export function AudioPlayer() {
             <Button
               size="icon"
               className="rounded-full"
-              aria-label={audio.playing ? "Pause" : "Play"}
+              aria-label={audio.playing ? t("Pause", "থামান") : t("Play", "শুনুন")}
               onClick={audio.toggle}
             >
               {audio.buffering && audio.playing ? (
@@ -81,7 +83,7 @@ export function AudioPlayer() {
             <Button
               variant="ghost"
               size="icon"
-              aria-label="Next ayah"
+              aria-label={t("Next ayah", "পরের আয়াত")}
               disabled={track.ayah >= count}
               onClick={() => audio.step(1)}
             >
@@ -97,17 +99,17 @@ export function AudioPlayer() {
                 hash={ayahId(track.ayah)}
                 className="truncate font-medium hover:underline"
               >
-                {surah?.name} {track.surah}:{track.ayah}
+                {surah ? surahName(surah) : ""} {n(`${track.surah}:${track.ayah}`)}
               </Link>
               <span className="hidden truncate text-muted-foreground sm:inline">
                 {getReciter(settings.reciter).name}
               </span>
               <span className="shrink-0 text-muted-foreground tabular-nums">
-                {formatTime(dragging ?? current)} / {formatTime(time.duration)}
+                {n(formatTime(dragging ?? current))} / {n(formatTime(time.duration))}
               </span>
             </div>
             <Slider
-              aria-label="Seek"
+              aria-label={t("Seek", "সময় বদলান")}
               min={0}
               max={time.duration || 1}
               step={0.1}
@@ -121,7 +123,12 @@ export function AudioPlayer() {
             />
           </div>
 
-          <Button variant="ghost" size="icon" aria-label="Close player" onClick={audio.stop}>
+          <Button
+            variant="ghost"
+            size="icon"
+            aria-label={t("Close player", "প্লেয়ার বন্ধ করুন")}
+            onClick={audio.stop}
+          >
             <X />
           </Button>
         </div>

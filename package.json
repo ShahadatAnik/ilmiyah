@@ -18,6 +18,7 @@
     "generate:icons": "bun scripts/generate-icons.tsx",
     "generate:og": "bun scripts/generate-og-images.tsx",
     "generate:duas": "bun scripts/extract-duas.ts",
+    "generate:stats": "bun scripts/generate-quran-stats.ts",
     "fetch:quran": "bun scripts/fetch-quran.ts",
     "check": "biome check .",
     "lint": "oxlint",

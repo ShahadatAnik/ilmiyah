@@ -26,9 +26,16 @@ and hadith.
 - **Continue reading**: the last ayah read is remembered and offered on the home page.
 - **Find an ayah** (`/ayah`): pick a surah and ayah, or type `2:255` (Bangla digits work too).
 - **Search** (`/search`): full-text search in any translation, with highlighted matches.
+- **Quran in numbers** (`/quran-data`): charts of the surahs, words, letters and prophets'
+  names, often-quoted word counts with their counting rules, number patterns (surah numbers
+  plus ayahs, letter values), and a counter for any Arabic word.
+- **Listen** (`/listen`): YouTube recitations as cards that play in place, with the details behind
+  an info button. Add one in `src/content/videos.ts`.
+- **Bangla and English**: the site is in Bangla, and every page also exists in English under
+  `/en` (`/en/surah/2`). The language is picked in the settings and saved in the browser.
 - **Articles** (`/blog`) and **writers** (`/writers`).
 - **Ctrl/⌘ K**: jump to any surah, page, article or ayah reference.
-- Light, dark and system themes; works down to 360px; keyboard accessible.
+- Light and dark themes; works down to 360px; keyboard accessible.
 
 ## Stack
 
@@ -52,6 +59,7 @@ bun run validate     # lint, typecheck, test, build — the same steps as CI
 | `generate:og`                    | Open Graph images and `llms.txt` (runs automatically before `build`) |
 | `generate:icons`                 | Favicons and app icons from `src/components/logo-mark.tsx`           |
 | `fetch:quran`                    | Re-downloads the bundled Quran text into `src/data`                  |
+| `generate:stats`                 | Counts the figures of `/quran-data` from the bundled Quran text      |
 | `serve:dist` / `verify`          | Serve `dist/client` like Netlify; check every page in Chrome         |
 
 ## How it fits together
@@ -63,6 +71,11 @@ bun run validate     # lint, typecheck, test, build — the same steps as CI
   with a `*.test.ts` beside it.
 - `src/data/` is the Quran text (from AlQuran Cloud) and surah names (from Quran.com),
   produced by `scripts/fetch-quran.ts`, which also validates every ayah count.
+  `scripts/generate-quran-stats.ts` makes the figures of `/quran-data` from it; the counting
+  rules are in that script and in `src/lib/quran-words.ts`.
+- Both languages are the same routes: the router strips and adds `/en` (`src/router.tsx`).
+  Components pick their text with `t("English", "বাংলা")` from `useI18n()`, and the registry's
+  Bangla texts are in `src/lib/pages-bn.ts`.
 - `src/content/` holds the articles as typed blocks, plus the writers.
 - Bangla and Arabic in the Open Graph images are shaped with HarfBuzz
   (`scripts/lib/shape-text.ts`), because satori and resvg can't shape these scripts.

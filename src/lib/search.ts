@@ -1,3 +1,5 @@
+import { surahAliasesBn, surahNamesBn } from "@/content/surah-names-bn"
+import { toBanglaDigits } from "@/lib/bangla"
 import { type Surah, surahs } from "@/lib/surahs"
 
 /**
@@ -30,14 +32,21 @@ function haystack(surah: Surah) {
   return {
     latin: foldLatin(`${surah.name} ${surah.altName} ${surah.meaning}`),
     words: `${surah.name} ${surah.altName} ${surah.meaning}`.toLowerCase(),
-    native: normalizeText(`${foldArabic(surah.arabic)} ${surah.meaningBn}`),
+    native: normalizeText(
+      [
+        foldArabic(surah.arabic),
+        surah.meaningBn,
+        surahNamesBn[surah.number - 1],
+        ...(surahAliasesBn[surah.number] ?? []),
+      ].join(" ")
+    ),
   }
 }
 
 const indexed = new Map(surahs.map((s) => [s.number, haystack(s)]))
 
 function matchesTerm(surah: Surah, term: string): boolean {
-  if (/^\d+$/.test(term)) return String(surah.number) === term
+  if (/^[\d০-৯]+$/.test(term)) return toBanglaDigits(surah.number) === toBanglaDigits(term)
   const h = indexed.get(surah.number) ?? haystack(surah)
   const latin = foldLatin(term)
   return (
@@ -48,8 +57,8 @@ function matchesTerm(surah: Surah, term: string): boolean {
 }
 
 /**
- * Filters surahs by name (any transliteration), English or Bangla meaning, Arabic name or
- * number. Every whitespace-separated term must match. An empty query returns everything.
+ * Filters surahs by name (any transliteration, or Bangla), English or Bangla meaning, Arabic
+ * name or number (in either digits). Every whitespace-separated term must match. An empty query returns everything.
  */
 export function filterSurahs(query: string, list: readonly Surah[] = surahs): Surah[] {
   const terms = query.trim().split(/\s+/).filter(Boolean)

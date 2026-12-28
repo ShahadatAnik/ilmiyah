@@ -1,11 +1,13 @@
 /**
  * End-to-end check of a production build, driven through the system Chrome.
  *
- *   bun run build && bun scripts/verify-site.ts [--screenshots <dir>]
+ *   bun run build && bun scripts/verify-site.ts [--screenshots <dir>] [--part pages|features]
  *
- * Starts scripts/serve-dist.ts and checks, for the home page and every registry page (four at
- * a time per mode, light and dark side by side, each as soon as the app has hydrated):
- *   - HTTP 200, exactly one <h1>, the canonical URL, a loading OG image, valid JSON-LD
+ * `--part` runs half of it (each half on its own port): start both at once to finish sooner.
+ *
+ * Starts scripts/serve-dist.ts and checks, for the home page and every registry page, in
+ * Bangla and in English under /en (four at a time per mode, light and dark side by side, each as soon as the app has hydrated):
+ *   - HTTP 200, the page's language, exactly one <h1>, the canonical URL, a loading OG image, valid JSON-LD
  *   - no console errors or hydration warnings, in light (desktop) and dark (mobile) mode
  *   - no horizontal overflow at 360px wide
  * plus the 404 page, the old-URL redirects, and page transitions on client navigation.
@@ -19,14 +21,24 @@ import {
   type Request,
   type Response,
 } from "playwright-core"
+import { LOCALES, localeOfPath, localizePath, stripLocale } from "../src/lib/locale"
 import { ogImagePath, pageSlug, pages, postPages } from "../src/lib/pages"
 import { PRAYER_STORAGE_KEY } from "../src/lib/prayer-settings"
 import { site } from "../src/lib/site"
 
-const PORT = 4173
+const argument = (name: string) => {
+  const index = process.argv.indexOf(name)
+  return index === -1 ? undefined : process.argv[index + 1]
+}
+/** "pages": every page and its image. "features": the rest, screenshots included. */
+const part = argument("--part")
+if (part !== undefined && part !== "pages" && part !== "features") {
+  throw new Error(`--part is "pages" or "features", not "${part}"`)
+}
+
+const PORT = part === "features" ? 4174 : 4173
 const origin = `http://localhost:${PORT}`
-const screenshotsIndex = process.argv.indexOf("--screenshots")
-const screenshots = screenshotsIndex === -1 ? undefined : process.argv[screenshotsIndex + 1]
+const screenshots = argument("--screenshots")
 
 const chromePaths = [
   process.env.CHROME_PATH,
@@ -51,6 +63,18 @@ await Bun.sleep(600)
 let chromePath: string | undefined
 for (const p of chromePaths) if (await Bun.file(p).exists()) chromePath = p
 const browser: Browser = await chromium.launch({ executablePath: chromePath, headless: true })
+
+async function finish(): Promise<never> {
+  await browser.close()
+  server.kill()
+
+  console.log(
+    failures.length === 0
+      ? `\n✓ All checks passed (${allPaths.length} pages × 2 modes)`
+      : `\n${failures.length} problems`
+  )
+  process.exit(failures.length === 0 ? 0 : 1)
+}
 
 /** Pages checked at the same time in each mode (light and dark also run side by side). */
 const CONCURRENCY = 4
@@ -109,9 +133,19 @@ async function hydrated(page: Page) {
   )
 }
 
-const allPaths = ["/", ...pages.map((p) => p.path)]
-const ogPath = (path: string) =>
-  path === "/" ? ogImagePath("home") : ogImagePath(pageSlug({ path }))
+const allPaths =
+  part === "features"
+    ? []
+    : LOCALES.flatMap((locale) =>
+        ["/", ...pages.map((p) => p.path)].map((path) => localizePath(path, locale))
+      )
+const ogPath = (publicPath: string) => {
+  const path = stripLocale(publicPath)
+  return path === "/" ? ogImagePath("home") : ogImagePath(pageSlug({ path }))
+}
+/** Articles are the same Bangla text in both languages, with /blog/… as their one address. */
+const canonicalPath = (path: string) =>
+  stripLocale(path).startsWith("/blog/") ? stripLocale(path) : path
 
 async function checkPage(page: Page, path: string, mode: "light" | "dark") {
   const { problems, stop } = watchConsole(page)
@@ -120,6 +154,7 @@ async function checkPage(page: Page, path: string, mode: "light" | "dark") {
   await hydrated(page)
 
   const result = await page.evaluate(() => ({
+    lang: document.documentElement.lang,
     h1: document.querySelectorAll("h1").length,
     canonical: document.querySelector<HTMLLinkElement>("link[rel=canonical]")?.href,
     ogImage: document.querySelector<HTMLMetaElement>("meta[property='og:image']")?.content,
@@ -131,7 +166,8 @@ async function checkPage(page: Page, path: string, mode: "light" | "dark") {
     dark: document.documentElement.classList.contains("dark"),
   }))
 
-  const canonical = new URL(path, site.url).toString()
+  const canonical = new URL(canonicalPath(path), site.url).toString()
+  if (result.lang !== localeOfPath(path)) fail(`${path}: lang "${result.lang}"`)
   if (result.h1 !== 1) fail(`${path}: ${result.h1} <h1> elements`)
   if (result.canonical !== canonical) fail(`${path}: canonical ${result.canonical}`)
   if (result.ogImage !== new URL(ogPath(path), site.url).toString()) {
@@ -198,6 +234,8 @@ await Promise.all(
   }
 }
 
+if (part === "pages") await finish()
+
 // Between the two widths above, where the header has to switch to its menu: one page of each
 // kind, checked for horizontal overflow (a header that no longer fits shows up here).
 console.log("\nTablet and laptop widths")
@@ -211,8 +249,16 @@ for (const width of [768, 1024]) {
     "/duas",
     "/duas/ayat-al-kursi",
     "/prayer-times",
+    "/quran-data",
+    "/listen",
     "/blog",
     "/history",
+    "/en",
+    "/en/surah",
+    "/en/surah/2",
+    "/en/quran-data",
+    "/en/prayer-times",
+    "/en/history",
   ]
   for (const path of [...sample, postPages[0]?.path ?? "/blog"]) {
     await page.goto(`${origin}${path}`, { waitUntil: "load" })
@@ -264,7 +310,7 @@ for (const width of [360, 1280]) {
   ] as const)
   const page = await context.newPage()
   const { problems } = watchConsole(page)
-  await page.goto(`${origin}/prayer-times`, { waitUntil: "load" })
+  await page.goto(`${origin}/en/prayer-times`, { waitUntil: "load" })
   await hydrated(page)
   await page.getByRole("heading", { name: /^(Current|Next) prayer$/ }).waitFor({ timeout: 5000 })
   const result = await page.evaluate(() => ({
@@ -275,12 +321,120 @@ for (const width of [360, 1280]) {
   if (result.rows !== 7) fail(`/prayer-times (${width}px): ${result.rows} days in the week`)
   if (result.current > 1) fail(`/prayer-times (${width}px): ${result.current} current prayers`)
   if (result.overflow > 0) fail(`/prayer-times (${width}px): ${result.overflow}px overflow`)
-  await page.goto(`${origin}/`, { waitUntil: "load" })
+  await page.goto(`${origin}/en`, { waitUntil: "load" })
   await hydrated(page)
   await page
     .locator("#next-prayer-heading", { hasText: /^(Current|Next) prayer$/ })
     .waitFor({ timeout: 5000 })
   for (const problem of problems) fail(`prayer times (${width}px): ${problem}`)
+  await context.close()
+}
+
+// Listen: the card's own buttons drive the player, and the info button shows the rest. YouTube
+// is replaced by a stand-in that notes what it was told.
+console.log("\nVideo cards")
+const youTubeStandIn = `
+  window.calls = []
+  window.YT = { Player: class {
+    constructor(iframe, { events }) {
+      this.state = 1
+      this.set = (state, name) => { calls.push(name); this.state = state; events.onStateChange({ data: state }) }
+      setTimeout(() => events.onReady({ target: this }))
+    }
+    getPlayerState() { return this.state }
+    getCurrentTime() { return 30 }
+    getDuration() { return 454 }
+    playVideo() { this.set(1, "play") }
+    pauseVideo() { this.set(2, "pause") }
+    seekTo(seconds) { calls.push("seek " + seconds) }
+    setVolume(volume) { calls.push("volume " + volume) }
+    mute() { calls.push("mute") }
+    unMute() {}
+  } }
+  onYouTubeIframeAPIReady()`
+for (const width of [360, 1280]) {
+  const context = await browser.newContext({ viewport: { width, height: 780 } })
+  const page = await context.newPage()
+  const { problems } = watchConsole(page)
+  await page.route(/youtube|ytimg/, (route) =>
+    route.request().url().endsWith("/iframe_api")
+      ? route.fulfill({ contentType: "text/javascript", body: youTubeStandIn })
+      : route.fulfill({ contentType: "text/html", body: "<title>player</title>" })
+  )
+  await page.goto(`${origin}/en/listen`, { waitUntil: "load" })
+  await hydrated(page)
+  const player = page.locator("main iframe[src^='https://www.youtube-nocookie.com/embed/']")
+  if ((await player.count()) > 0) fail("/en/listen: a player was loaded before play")
+  const press = (name: RegExp) => page.getByRole("button", { name }).first().click()
+  await press(/^Play:/)
+  await press(/^Pause:/)
+  await press(/^Play:/)
+  await press(/^Back 10/)
+  await press(/^Forward 10/)
+  await page.getByRole("slider", { name: "Volume" }).first().press("ArrowLeft")
+  await press(/^Mute/)
+  await press(/^Unmute/)
+  const calls = await page.evaluate(() => (window as unknown as { calls: string[] }).calls.join())
+  const expected = "volume 100,pause,play,seek 20,seek 40,volume 95,mute,volume 95"
+  if (calls !== expected) fail(`/en/listen: the player was told "${calls}"`)
+  await press(/^About:/)
+  await page.getByRole("dialog").getByText("Ayub Musab").waitFor({ timeout: 5000 })
+  if ((await player.count()) !== 1) fail("/en/listen: opening the info closed the player")
+  await page.getByRole("dialog").locator("a[href='/en/surah/112']").click()
+  await page.waitForURL(`${origin}/en/surah/112`)
+  for (const problem of problems) fail(`Video cards: ${problem}`)
+  await context.close()
+}
+
+// Quran in numbers: the word counter loads the text and counts, in both languages.
+console.log("\nWord counter")
+for (const [path, expected] of [
+  ["/quran-data", "رحمة: ৩৪ বার"],
+  ["/en/quran-data", "رحمة: 34 times"],
+] as const) {
+  const context = await browser.newContext({ viewport: { width: 360, height: 780 } })
+  const page = await context.newPage()
+  const { problems } = watchConsole(page)
+  await page.goto(`${origin}${path}`, { waitUntil: "load" })
+  await hydrated(page)
+  await page.locator("input[lang=ar]").fill("رحمة")
+  await page
+    .getByText(expected, { exact: true })
+    .waitFor({ timeout: 5000 })
+    .catch(() => fail(`${path}: the counter didn't show ${expected}`))
+  const overflow = await page.evaluate(
+    () => document.documentElement.scrollWidth - document.documentElement.clientWidth
+  )
+  if (overflow > 0) fail(`${path}: ${overflow}px overflow with a result`)
+  for (const problem of problems) fail(`${path}: ${problem}`)
+  await context.close()
+}
+
+// The language setting keeps the page, links stay in the language, and it is remembered.
+console.log("\nLanguage switch")
+{
+  const context = await browser.newContext({ viewport: { width: 1280, height: 900 } })
+  const page = await context.newPage()
+  const { problems } = watchConsole(page)
+  await page.goto(`${origin}/surah/18`, { waitUntil: "load" })
+  await hydrated(page)
+  const pick = async (settings: string, language: string) => {
+    await page.getByRole("button", { name: settings }).click()
+    await page.getByRole("radio", { name: language }).click()
+  }
+  await pick("পাঠ সেটিংস", "English")
+  await page.waitForURL(`${origin}/en/surah/18`)
+  await hydrated(page)
+  await page.locator("header nav a").first().click()
+  await page.waitForURL(`${origin}/en/surah`)
+  const lang = await page.evaluate(() => document.documentElement.lang)
+  if (lang !== "en") fail(`/en/surah after a click: lang "${lang}"`)
+  await page.goto(`${origin}/ayah`, { waitUntil: "commit" }).catch(() => undefined)
+  await page.waitForURL(`${origin}/en/ayah`)
+  await hydrated(page)
+  await pick("Reader settings", "বাংলা")
+  await page.waitForURL(`${origin}/ayah`)
+  for (const problem of problems) fail(`language switch: ${problem}`)
   await context.close()
 }
 
@@ -299,6 +453,16 @@ console.log("\n404 page and old URLs")
   if (robots !== "noindex") fail(`404 page: robots ${robots}`)
   if ((await page.locator("h1").count()) !== 1) fail("404 page: no single <h1>")
   for (const problem of problems) fail(`404 page: ${problem}`)
+
+  for (const [path, title] of [
+    ["/this-page-does-not-exist", "এই পাতাটি নেই"],
+    ["/en/this-page-does-not-exist", "This page doesn't exist"],
+  ] as const) {
+    const missing = await page.goto(`${origin}${path}`, { waitUntil: "networkidle" })
+    if (missing?.status() !== 404) fail(`${path}: status ${missing?.status()}`)
+    const heading = (await page.locator("h1").allTextContents()).map((text) => text.trim())
+    if (heading.join() !== title) fail(`${path}: <h1> "${heading.join(", ")}"`)
+  }
 
   const invalidSurah = await page.goto(`${origin}/surah/115`, { waitUntil: "networkidle" })
   if (invalidSurah?.status() !== 404) fail(`/surah/115: status ${invalidSurah?.status()}`)
@@ -322,7 +486,7 @@ console.log("\nClient navigation")
   const context = await browser.newContext({ viewport: { width: 1280, height: 900 } })
   const page = await context.newPage()
   const { problems } = watchConsole(page)
-  await page.goto(`${origin}/`, { waitUntil: "networkidle" })
+  await page.goto(`${origin}/en`, { waitUntil: "networkidle" })
   await page.evaluate(() => {
     const w = window as unknown as { transitions: number }
     w.transitions = 0
@@ -335,9 +499,9 @@ console.log("\nClient navigation")
     }
   })
   const steps: [link: string, path: string][] = [
-    ["header nav >> text=Surahs", "/surah"],
-    ["main >> text=Al-Kahf", "/surah/18"],
-    ["header nav >> text=Articles", "/blog"],
+    ["header nav >> text=Surahs", "/en/surah"],
+    ["main >> text=Al-Kahf", "/en/surah/18"],
+    ["header nav >> text=Articles", "/en/blog"],
   ]
   for (const [index, [selector, path]] of steps.entries()) {
     await page.locator(selector).first().click()
@@ -354,7 +518,7 @@ console.log("\nClient navigation")
     if (state.transitions !== index + 1) {
       fail(`navigation to ${path}: ${state.transitions} view transitions after ${index + 1} clicks`)
     }
-    const expectedTitle = pages.find((p) => p.path === path)?.seoTitle
+    const expectedTitle = pages.find((p) => p.path === stripLocale(path))?.seoTitle
     if (expectedTitle && !state.title.startsWith(expectedTitle)) {
       fail(`navigation to ${path}: title "${state.title}"`)
     }
@@ -396,6 +560,14 @@ if (screenshots) {
     ["writers-dark", "/writers", "dark", 1280],
     ["home-dark-mobile", "/", "dark", 360],
     ["404-light", "/nope", "light", 1280],
+    ["data-light", "/quran-data", "light", 1280],
+    ["data-dark-mobile", "/quran-data", "dark", 360],
+    ["listen-light", "/listen", "light", 1280],
+    ["en-home-light", "/en", "light", 1280],
+    ["en-home-dark-mobile", "/en", "dark", 360],
+    ["en-surah-light", "/en/surah/36", "light", 1280],
+    ["en-data-light", "/en/quran-data", "light", 1280],
+    ["en-prayer-dark", "/en/prayer-times", "dark", 1280],
   ]
   for (const [name, path, mode, width] of shots) {
     const context = await browser.newContext({
@@ -411,12 +583,4 @@ if (screenshots) {
   }
 }
 
-await browser.close()
-server.kill()
-
-console.log(
-  failures.length === 0
-    ? `\n✓ All checks passed (${allPaths.length} pages × 2 modes)`
-    : `\n${failures.length} problems`
-)
-process.exit(failures.length === 0 ? 0 : 1)
+await finish()

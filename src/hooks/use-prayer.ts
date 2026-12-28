@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState, useSyncExternalStore } from "react"
+import { useI18n } from "@/components/locale-provider"
 import {
   emptyPrayerState,
   gpsLocation,
@@ -94,38 +95,58 @@ export type LocateStatus =
   | { state: "locating" }
   | { state: "error"; message: string }
 
-const locateErrors: Record<number, string> = {
-  1: "Location permission was denied. Allow it in your browser's site settings, or search for your city instead.",
-  2: "Your location couldn't be found. Check that location services are on, or search for your city.",
-  3: "Finding your location took too long. Try again, or search for your city.",
+const locateErrors: Record<number, [en: string, bn: string]> = {
+  1: [
+    "Location permission was denied. Allow it in your browser's site settings, or search for your city instead.",
+    "অবস্থান জানার অনুমতি দেওয়া হয়নি। ব্রাউজারের সাইট সেটিংস থেকে অনুমতি দিন, অথবা আপনার শহর খুঁজে নিন।",
+  ],
+  2: [
+    "Your location couldn't be found. Check that location services are on, or search for your city.",
+    "আপনার অবস্থান পাওয়া যায়নি। ডিভাইসের লোকেশন চালু আছে কি না দেখুন, অথবা আপনার শহর খুঁজে নিন।",
+  ],
+  3: [
+    "Finding your location took too long. Try again, or search for your city.",
+    "অবস্থান পেতে বেশি সময় লাগছে। আবার চেষ্টা করুন, অথবা আপনার শহর খুঁজে নিন।",
+  ],
 }
+const unknownError: [en: string, bn: string] = [
+  "Your location couldn't be found.",
+  "আপনার অবস্থান পাওয়া যায়নি।",
+]
 
 /** Asks the browser for the device's position (only when called) and saves it, rounded. */
 export function useLocate() {
+  const { t } = useI18n()
   const [status, setStatus] = useState<LocateStatus>({ state: "idle" })
-  const locate = useCallback((onFound?: () => void) => {
-    if (!("geolocation" in navigator)) {
-      setStatus({
-        state: "error",
-        message: "This browser can't share its location. Search for your city instead.",
-      })
-      return
-    }
-    setStatus({ state: "locating" })
-    navigator.geolocation.getCurrentPosition(
-      (position) => {
-        setPrayerLocation(gpsLocation(position.coords.latitude, position.coords.longitude))
-        setStatus({ state: "idle" })
-        onFound?.()
-      },
-      (error) =>
+  const locate = useCallback(
+    (onFound?: () => void) => {
+      if (!("geolocation" in navigator)) {
         setStatus({
           state: "error",
-          message: locateErrors[error.code] ?? "Your location couldn't be found.",
-        }),
-      // City-level accuracy is plenty, and a position from the last 10 minutes will do.
-      { enableHighAccuracy: false, timeout: 15_000, maximumAge: 10 * 60_000 }
-    )
-  }, [])
+          message: t(
+            "This browser can't share its location. Search for your city instead.",
+            "এই ব্রাউজার অবস্থান জানাতে পারে না। আপনার শহর খুঁজে নিন।"
+          ),
+        })
+        return
+      }
+      setStatus({ state: "locating" })
+      navigator.geolocation.getCurrentPosition(
+        (position) => {
+          setPrayerLocation(gpsLocation(position.coords.latitude, position.coords.longitude))
+          setStatus({ state: "idle" })
+          onFound?.()
+        },
+        (error) =>
+          setStatus({
+            state: "error",
+            message: t(...(locateErrors[error.code] ?? unknownError)),
+          }),
+        // City-level accuracy is plenty, and a position from the last 10 minutes will do.
+        { enableHighAccuracy: false, timeout: 15_000, maximumAge: 10 * 60_000 }
+      )
+    },
+    [t]
+  )
   return { status, locate }
 }

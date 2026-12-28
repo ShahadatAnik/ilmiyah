@@ -122,8 +122,8 @@
   --chart-1: oklch(0.5 0.11 162);
   --chart-2: oklch(0.62 0.13 75);
   --chart-3: oklch(0.7 0.12 150);
-  --chart-4: oklch(0.55 0.1 220);
-  --chart-5: oklch(0.75 0.14 85);
+  --chart-4: oklch(0.55 0.12 240);
+  --chart-5: oklch(0.6 0.17 20);
   --radius: 0.5rem;
   --sidebar: oklch(0.975 0.01 95);
   --sidebar-foreground: oklch(0.2 0.02 165);
@@ -157,11 +157,11 @@
   --border: oklch(1 0 0 / 10%);
   --input: oklch(1 0 0 / 14%);
   --ring: oklch(0.65 0.12 162);
-  --chart-1: oklch(0.76 0.13 162);
-  --chart-2: oklch(0.86 0.14 90);
+  --chart-1: oklch(0.68 0.13 162);
+  --chart-2: oklch(0.7 0.13 75);
   --chart-3: oklch(0.65 0.12 150);
-  --chart-4: oklch(0.65 0.1 220);
-  --chart-5: oklch(0.78 0.13 75);
+  --chart-4: oklch(0.65 0.13 240);
+  --chart-5: oklch(0.68 0.16 20);
   --sidebar: oklch(0.205 0.018 170);
   --sidebar-foreground: oklch(0.96 0.01 95);
   --sidebar-primary: oklch(0.76 0.13 162);
@@ -200,11 +200,64 @@
   }
   /* Bangla blocks need more line height than Latin for their vowel signs. Not inline elements:
      they inherit their block's, since a taller inline box stretches the line it sits in (a
-     <time> or a <span lang="bn"> in a 16px line made it 22px). */
-  :lang(bn):not(
-    :where(span, a, time, b, strong, i, em, mark, small, abbr, cite, q, label, kbd, code, sub, sup)
-  ) {
+     <time> or a <span lang="bn"> in a 16px line made it 22px). Only text marked as Bangla
+     inside the page (articles, translations): the Bangla pages are Bangla throughout, and
+     their buttons, labels and headings keep the line heights of their text styles. */
+  body
+    [lang="bn"]:not(
+      :where(
+        span,
+        a,
+        time,
+        b,
+        strong,
+        i,
+        em,
+        mark,
+        small,
+        abbr,
+        cite,
+        q,
+        label,
+        kbd,
+        code,
+        sub,
+        sup
+      )
+    ),
+  body
+    [lang="bn"]
+    :not(
+      :where(
+        span,
+        a,
+        time,
+        b,
+        strong,
+        i,
+        em,
+        mark,
+        small,
+        abbr,
+        cite,
+        q,
+        label,
+        kbd,
+        code,
+        sub,
+        sup
+      ),
+      :lang(ar)
+    ) {
     line-height: 1.85;
+  }
+  :root:lang(bn) body {
+    line-height: 1.7;
+  }
+  /* One-line text cut with "…": clipped sideways only, so vowel signs below the line show. */
+  :root:lang(bn) .truncate {
+    overflow-x: clip;
+    overflow-y: visible;
   }
   :lang(ar) {
     @apply font-arabic;

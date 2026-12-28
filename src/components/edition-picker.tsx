@@ -1,4 +1,5 @@
 import { useMemo } from "react"
+import { useI18n } from "@/components/locale-provider"
 import { Picker, type PickerGroup, PickerTile } from "@/components/picker"
 import {
   type Edition,
@@ -44,8 +45,9 @@ export function EditionPicker({
   pending = false,
   defaultValue,
   knownNames = {},
-  placeholder = "Search language or translator",
+  placeholder,
 }: EditionPickerProps) {
+  const { t } = useI18n()
   const groups = useMemo<PickerGroup[]>(
     () =>
       groupByLanguage(editions).map((group) => ({
@@ -83,11 +85,14 @@ export function EditionPicker({
       onChange={onChange}
       loading={loading}
       defaultValue={defaultValue}
-      searchPlaceholder={placeholder}
-      emptyText="Nothing matches. Try a language or a name."
+      searchPlaceholder={placeholder ?? t("Search language or translator", "ভাষা বা অনুবাদক খুঁজুন")}
+      emptyText={t(
+        "Nothing matches. Try a language or a name.",
+        "কিছু মেলেনি। কোনো ভাষা বা নাম লিখে দেখুন।"
+      )}
       current={
         waiting
-          ? { label: "Loading…", loading: true }
+          ? { label: t("Loading…", "আসছে…"), loading: true }
           : {
               tile: <LanguageBadge code={code} />,
               label: name ?? value,

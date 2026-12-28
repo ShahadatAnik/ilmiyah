@@ -1,10 +1,12 @@
 import { Check, Info, Link2, Loader2, Pause, Play } from "lucide-react"
 import { memo } from "react"
+import { useI18n } from "@/components/locale-provider"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { SkeletonText } from "@/components/ui/skeleton"
 import { useCopyToClipboard } from "@/hooks/use-copy-to-clipboard"
 import { splitAtWord } from "@/lib/duas"
+import { localizePath } from "@/lib/locale"
 import { site } from "@/lib/site"
 import { ayahId, ayahPath } from "@/lib/surahs"
 import { cn } from "@/lib/utils"
@@ -69,14 +71,15 @@ export const AyahItem = memo(function AyahItem({
   onTafsir,
   className,
 }: AyahItemProps) {
+  const { locale, t, n } = useI18n()
   const { copied, copy } = useCopyToClipboard()
-  const reference = `${surah}:${ayah}`
+  const reference = n(`${surah}:${ayah}`)
   const isPlaying = active && playing
 
   return (
     <article
       id={ayahId(ayah)}
-      aria-label={`Ayah ${reference}`}
+      aria-label={t(`Ayah ${reference}`, `আয়াত ${reference}`)}
       className={cn(
         "group/ayah scroll-mt-24 rounded-xl px-3 py-5 transition-colors sm:px-5",
         active ? "bg-primary/6 ring-1 ring-primary/30" : "hover:bg-muted/50",
@@ -94,10 +97,13 @@ export const AyahItem = memo(function AyahItem({
           variant="ghost"
           size="icon-sm"
           className="-ml-1 text-muted-foreground hover:text-foreground"
-          aria-label={`Copy link to ayah ${reference}`}
-          title="Copy link"
+          aria-label={t(`Copy link to ayah ${reference}`, `${reference} আয়াতের লিংক কপি করুন`)}
+          title={t("Copy link", "লিংক কপি করুন")}
           onClick={() =>
-            copy(new URL(ayahPath(surah, ayah), site.url).toString(), `Link to ${reference} copied`)
+            copy(
+              new URL(localizePath(ayahPath(surah, ayah), locale), site.url).toString(),
+              t(`Link to ${reference} copied`, `${reference} আয়াতের লিংক কপি হয়েছে`)
+            )
           }
         >
           {copied ? <Check className="text-primary" /> : <Link2 />}
@@ -107,9 +113,12 @@ export const AyahItem = memo(function AyahItem({
             variant="ghost"
             size="icon-sm"
             className="-ml-1 text-muted-foreground hover:text-foreground"
-            aria-label={`Tafsir and Shan-e-Nuzul of ayah ${reference}`}
+            aria-label={t(
+              `Tafsir and Shan-e-Nuzul of ayah ${reference}`,
+              `${reference} আয়াতের তাফসীর ও শানে নুযুল`
+            )}
             aria-haspopup="dialog"
-            title="Tafsir & Shan-e-Nuzul"
+            title={t("Tafsir & Shan-e-Nuzul", "তাফসীর ও শানে নুযুল")}
             onClick={() => onTafsir(ayah)}
           >
             <Info />
@@ -117,14 +126,18 @@ export const AyahItem = memo(function AyahItem({
         ) : null}
         {sajda ? (
           <Badge variant="outline" className="border-gold/50 text-gold">
-            Sajdah
+            {t("Sajdah", "সিজদা")}
           </Badge>
         ) : null}
         <Button
           variant="ghost"
           size="icon"
           className="ml-auto"
-          aria-label={isPlaying ? `Pause ayah ${reference}` : `Play from ayah ${reference}`}
+          aria-label={
+            isPlaying
+              ? t(`Pause ayah ${reference}`, `${reference} আয়াত থামান`)
+              : t(`Play from ayah ${reference}`, `${reference} আয়াত থেকে শুনুন`)
+          }
           onClick={() => (active ? onToggle() : onPlay(ayah))}
         >
           {isPlaying && buffering ? (

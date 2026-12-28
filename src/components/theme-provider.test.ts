@@ -26,6 +26,17 @@ describe("themeScript", () => {
     expect(root.dataset.themeMode).toBe("dark")
   })
 
+  test("follows the device until a theme is picked", () => {
+    const dark = window.matchMedia("(prefers-color-scheme: dark)").matches
+    // "system" was a choice in earlier versions, so some browsers still have it saved.
+    for (const saved of [null, '"system"']) {
+      if (saved) localStorage.setItem(KEY, saved)
+      new Function(themeScript)()
+      expect(root.classList.contains("dark")).toBe(dark)
+      expect(root.dataset.themeMode).toBe(dark ? "dark" : "light")
+    }
+  })
+
   test("puts the theme back when React clears the attributes of <html>", async () => {
     localStorage.setItem(KEY, '"dark"')
     new Function(themeScript)()

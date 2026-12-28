@@ -85,6 +85,12 @@
   to = "/icon-192.png"
   status = 301
 
+# Unknown addresses under /en get the English shell (first: the first match wins).
+[[redirects]]
+  from = "/en/*"
+  to = "/en/404.html"
+  status = 404
+
 # Anything that isn't a prerendered file: serve the SPA shell with a real 404 status.
 # The router then renders the Not Found page (src/routes/$.tsx) on the client.
 [[redirects]]

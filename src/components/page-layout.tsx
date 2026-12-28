@@ -1,5 +1,6 @@
 import { Link } from "@tanstack/react-router"
 import { Fragment, type ReactNode } from "react"
+import { useI18n } from "@/components/locale-provider"
 import {
   Breadcrumb,
   BreadcrumbItem,
@@ -53,6 +54,7 @@ export function PageLayout({
   width = "default",
   children,
 }: PageLayoutProps) {
+  const { t } = useI18n()
   return (
     <div
       className={cn(
@@ -64,7 +66,7 @@ export function PageLayout({
         <BreadcrumbList>
           <BreadcrumbItem>
             <BreadcrumbLink asChild>
-              <Link to="/">Home</Link>
+              <Link to="/">{t("Home", "হোম")}</Link>
             </BreadcrumbLink>
           </BreadcrumbItem>
           {trail.map((item) => (

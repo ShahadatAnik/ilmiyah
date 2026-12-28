@@ -1,4 +1,5 @@
 import { Link } from "@tanstack/react-router"
+import { useI18n, useLocalizedPage } from "@/components/locale-provider"
 import { duaCategory, duas } from "@/content/duas"
 import { posts } from "@/content/posts"
 import { getWriter, writers } from "@/content/writers"
@@ -36,14 +37,44 @@ export const factClass = "text-xs font-medium tracking-wide text-gold uppercase"
  * What each main destination is called in Arabic, shown large as the card's emblem, and a
  * one-line fact about it.
  */
-const destinations: Record<string, { arabic: string; fact: string }> = {
-  "/surah": { arabic: "السُّوَر", fact: `114 surahs · ${AYAH_COUNT.toLocaleString("en")} ayahs` },
-  "/ayah": { arabic: "آيَة", fact: "Any ayah, e.g. 2:255" },
-  "/search": { arabic: "بَحْث", fact: "40+ languages" },
-  "/duas": { arabic: "دُعَاء", fact: `${duas.length} duas & ayahs` },
-  "/prayer-times": { arabic: "الصَّلَاة", fact: "5 daily prayers · Qibla" },
-  "/blog": { arabic: "مَقَالَات", fact: `${posts.length} articles in Bangla` },
-  "/writers": { arabic: "كُتَّاب", fact: `${writers.length} writers` },
+const destinations: Record<string, { arabic: string; fact: string; factBn: string }> = {
+  "/surah": {
+    arabic: "السُّوَر",
+    fact: `114 surahs · ${AYAH_COUNT.toLocaleString("en")} ayahs`,
+    factBn: "১১৪ সূরা · ৬,২৩৬ আয়াত",
+  },
+  "/ayah": { arabic: "آيَة", fact: "Any ayah, e.g. 2:255", factBn: "যেকোনো আয়াত, যেমন ২:২৫৫" },
+  "/search": { arabic: "بَحْث", fact: "40+ languages", factBn: "৪০টির বেশি ভাষা" },
+  "/duas": {
+    arabic: "دُعَاء",
+    fact: `${duas.length} duas & ayahs`,
+    factBn: `${toBanglaDigits(duas.length)}টি দোয়া ও আয়াত`,
+  },
+  "/prayer-times": {
+    arabic: "الصَّلَاة",
+    fact: "5 daily prayers · Qibla",
+    factBn: "৫ ওয়াক্ত নামাজ · কিবলা",
+  },
+  "/quran-data": {
+    arabic: "أَرْقَام",
+    fact: "Charts & word counter",
+    factBn: "চার্ট ও শব্দ গণনা",
+  },
+  "/listen": {
+    arabic: "اِسْتِمَاع",
+    fact: "Recitations from YouTube",
+    factBn: "ইউটিউবের তিলাওয়াত",
+  },
+  "/blog": {
+    arabic: "مَقَالَات",
+    fact: `${posts.length} articles in Bangla`,
+    factBn: `${toBanglaDigits(posts.length)}টি বাংলা প্রবন্ধ`,
+  },
+  "/writers": {
+    arabic: "كُتَّاب",
+    fact: `${writers.length} writers`,
+    factBn: `${toBanglaDigits(writers.length)} জন লেখক ও প্রকাশনা`,
+  },
 }
 
 /**
@@ -51,7 +82,7 @@ const destinations: Record<string, { arabic: string; fact: string }> = {
  * is the large tile of the home page's bento grid: bigger Arabic and text.
  */
 export function PageCard({
-  page,
+  page: registered,
   className,
   featured = false,
 }: {
@@ -59,6 +90,8 @@ export function PageCard({
   className?: string
   featured?: boolean
 }) {
+  const { t } = useI18n()
+  const page = useLocalizedPage(registered)
   if (page.kind === "surah") return <SurahCard page={page} className={className} />
   if (page.kind === "post") return <PostCard page={page} className={className} />
   if (page.kind === "dua") return <DuaCard page={page} className={className} />
@@ -80,7 +113,9 @@ export function PageCard({
         </span>
       ) : null}
       <div className="mt-auto space-y-1.5 pt-4">
-        {destination ? <p className={factClass}>{destination.fact}</p> : null}
+        {destination ? (
+          <p className={factClass}>{t(destination.fact, destination.factBn)}</p>
+        ) : null}
         <h3
           className={cn(
             "font-semibold tracking-tight",
@@ -103,6 +138,7 @@ export function PageCard({
 }
 
 export function SurahNumber({ n, className }: { n: number; className?: string }) {
+  const { n: digits } = useI18n()
   return (
     <span
       className={cn(
@@ -124,7 +160,7 @@ export function SurahNumber({ n, className }: { n: number; className?: string })
           transform="rotate(45 20 20)"
         />
       </svg>
-      <span className="relative">{n}</span>
+      <span className="relative">{digits(n)}</span>
     </span>
   )
 }
@@ -132,6 +168,7 @@ export function SurahNumber({ n, className }: { n: number; className?: string })
 /** A surah: number and Arabic name on top, then its facts, name and meaning. */
 export function SurahCard({ page, className }: { page: SurahPage; className?: string }) {
   const { surah } = page
+  const { locale, surahName, revelation, ayahs } = useI18n()
   return (
     <Link {...page.link} className={cn(cardClass, "gap-3", className)}>
       <CornerLattice />
@@ -144,12 +181,13 @@ export function SurahCard({ page, className }: { page: SurahPage; className?: st
       </div>
       <div className="mt-auto space-y-1">
         <p className={factClass}>
-          {surah.revelation} · {surah.ayahs} {surah.ayahs === 1 ? "ayah" : "ayahs"}
+          {revelation(surah.revelation)} · {ayahs(surah.ayahs)}
         </p>
-        <h3 className="truncate text-lg font-semibold tracking-tight">{surah.name}</h3>
+        <h3 className="truncate text-lg font-semibold tracking-tight">{surahName(surah)}</h3>
         {/* Clipped sideways only, so Bangla vowel signs below the line are never cut off. */}
         <p className="overflow-x-clip text-sm text-ellipsis whitespace-nowrap text-muted-foreground">
-          {surah.meaning} · <span lang="bn">{surah.meaningBn}</span>
+          {locale === "en" ? `${surah.meaning} · ` : null}
+          <span lang="bn">{surah.meaningBn}</span>
         </p>
       </div>
     </Link>
@@ -178,6 +216,8 @@ export function PostCard({ page, className }: { page: PostPage; className?: stri
 /** A dua or well-known ayah: its opening words in gold, then category, reference and names. */
 export function DuaCard({ page, className }: { page: DuaPage; className?: string }) {
   const { dua } = page
+  const { locale, t, n } = useI18n()
+  const category = duaCategory(dua.category)
   return (
     <Link {...page.link} className={cn(cardClass, "gap-3", className)}>
       <CornerLattice />
@@ -191,12 +231,14 @@ export function DuaCard({ page, className }: { page: DuaPage; className?: string
       </p>
       <div className="mt-auto space-y-1">
         <p className={factClass}>
-          {duaCategory(dua.category).title} · {duaReference(dua)}
+          {t(category.title, category.titleBn)} · {n(duaReference(dua))}
         </p>
-        <h3 className="text-lg font-semibold tracking-tight">{dua.title}</h3>
-        <p lang="bn" className="text-sm text-muted-foreground">
-          {dua.titleBn}
-        </p>
+        <h3 className="text-lg font-semibold tracking-tight">{t(dua.title, dua.titleBn)}</h3>
+        {locale === "en" ? (
+          <p lang="bn" className="text-sm text-muted-foreground">
+            {dua.titleBn}
+          </p>
+        ) : null}
       </div>
     </Link>
   )

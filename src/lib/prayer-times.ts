@@ -4,6 +4,8 @@
  * (when GPS is denied) sends what the reader types to the Open-Meteo geocoding API.
  */
 import { CalculationMethod, Coordinates, HighLatitudeRule, Madhab, PrayerTimes, Qibla } from "adhan"
+import { toBanglaDigits } from "@/lib/bangla"
+import type { Locale } from "@/lib/locale"
 import {
   deviceTimeZone,
   isCoordinate,
@@ -31,9 +33,15 @@ export const PRAYERS: Record<PrayerName, { label: string; arabic: string; bangla
 
 const SALAH: readonly Salah[] = ["fajr", "dhuhr", "asr", "maghrib", "isha"]
 
+/** A prayer's name in a language. */
+export const prayerName = (name: PrayerName, locale: Locale = "en") =>
+  locale === "bn" ? PRAYERS[name].bangla : PRAYERS[name].label
+
+export const JUMUAH: Record<Locale, string> = { en: "Jumu'ah", bn: "জুমুআ" }
+
 /** "Dhuhr", or "Jumu'ah" for Dhuhr on a Friday. */
-export const prayerLabel = (name: PrayerName, date: CalendarDate) =>
-  name === "dhuhr" && weekday(date) === 5 ? "Jumu'ah" : PRAYERS[name].label
+export const prayerLabel = (name: PrayerName, date: CalendarDate, locale: Locale = "en") =>
+  name === "dhuhr" && weekday(date) === 5 ? JUMUAH[locale] : prayerName(name, locale)
 
 // ---------- dates in the location's time zone ----------
 
@@ -201,28 +209,40 @@ const formatter = (key: string, make: () => Intl.DateTimeFormat) => {
   return f
 }
 
-/** "5:12 AM" at the location. */
-export const formatTime = (instant: Date, timeZone: string) =>
-  formatter(`time:${timeZone}`, () =>
-    Intl.DateTimeFormat("en", { hour: "numeric", minute: "2-digit", timeZone })
-  ).format(instant)
+const digits = (text: string, locale: Locale) => (locale === "bn" ? toBanglaDigits(text) : text)
+
+/** "5:12 AM" at the location; "৫:১২ AM" in Bangla. */
+export const formatTime = (instant: Date, timeZone: string, locale: Locale = "en") =>
+  digits(
+    formatter(`time:${timeZone}`, () =>
+      Intl.DateTimeFormat("en", { hour: "numeric", minute: "2-digit", timeZone })
+    ).format(instant),
+    locale
+  )
 
 /** "5:12" at the location, without AM/PM: for tables where the column says which prayer it is. */
-export const formatClock = (instant: Date, timeZone: string) =>
-  formatter(`time:${timeZone}`, () =>
-    Intl.DateTimeFormat("en", { hour: "numeric", minute: "2-digit", timeZone })
+export const formatClock = (instant: Date, timeZone: string, locale: Locale = "en") =>
+  digits(
+    formatter(`time:${timeZone}`, () =>
+      Intl.DateTimeFormat("en", { hour: "numeric", minute: "2-digit", timeZone })
+    )
+      .formatToParts(instant)
+      .filter((part) => part.type !== "dayPeriod")
+      .map((part) => part.value)
+      .join("")
+      .trim(),
+    locale
   )
-    .formatToParts(instant)
-    .filter((part) => part.type !== "dayPeriod")
-    .map((part) => part.value)
-    .join("")
-    .trim()
 
 /** "Monday, 24 November" */
-export const formatDay = (date: CalendarDate, style: "long" | "short" = "long") =>
-  formatter(`day:${style}`, () =>
+export const formatDay = (
+  date: CalendarDate,
+  style: "long" | "short" = "long",
+  locale: Locale = "en"
+) =>
+  formatter(`day:${style}:${locale}`, () =>
     Intl.DateTimeFormat(
-      "en-GB",
+      locale === "bn" ? "bn-BD" : "en-GB",
       style === "long"
         ? { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" }
         : { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" }
@@ -233,27 +253,37 @@ export const formatDay = (date: CalendarDate, style: "long" | "short" = "long") 
  * "3 Jumada II 1448 AH", from the Umm al-Qura calendar built into the browser. It can differ by
  * a day from a local moon sighting. Null where the browser has no Islamic calendar.
  */
-export function hijriDate(date: CalendarDate): string | null {
+export function hijriDate(date: CalendarDate, locale: Locale = "en"): string | null {
   try {
-    return formatter("hijri", () =>
-      Intl.DateTimeFormat("en-GB-u-ca-islamic-umalqura", {
+    const format = formatter(`hijri:${locale}`, () =>
+      Intl.DateTimeFormat(`${locale === "bn" ? "bn-BD" : "en-GB"}-u-ca-islamic-umalqura`, {
         day: "numeric",
         month: "long",
         year: "numeric",
         timeZone: "UTC",
       })
-    ).format(noonUtc(date))
+    )
+    if (locale === "en") return format.format(noonUtc(date))
+    // Browsers write the era in Bangla in different ways, so only the date is theirs.
+    const parts = Object.fromEntries(
+      format.formatToParts(noonUtc(date)).map((part) => [part.type, part.value])
+    )
+    return `${parts.day} ${parts.month} ${parts.year} হিজরি`
   } catch {
     return null
   }
 }
 
 /** 4_320_000 → "1h 12m"; under a minute → "less than a minute". */
-export function formatCountdown(ms: number): string {
+export function formatCountdown(ms: number, locale: Locale = "en"): string {
   const minutes = Math.ceil(Math.max(0, ms) / 60_000)
-  if (ms < 60_000) return "less than a minute"
+  if (ms < 60_000) return locale === "bn" ? "এক মিনিটেরও কম" : "less than a minute"
   const h = Math.floor(minutes / 60)
   const m = minutes % 60
+  if (locale === "bn") {
+    const parts = [h ? `${h} ঘণ্টা` : "", m ? `${m} মিনিট` : ""]
+    return toBanglaDigits(parts.filter(Boolean).join(" "))
+  }
   return h ? (m ? `${h}h ${m}m` : `${h}h`) : `${m}m`
 }
 

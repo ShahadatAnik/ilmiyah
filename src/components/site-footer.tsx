@@ -1,9 +1,11 @@
 import { Link } from "@tanstack/react-router"
 import { Globe } from "lucide-react"
 import { FacebookIcon, GitHubIcon, YouTubeIcon } from "@/components/icons"
+import { useI18n } from "@/components/locale-provider"
 import { LogoMark } from "@/components/logo-mark"
 import { useMounted } from "@/hooks/use-mounted"
 import { appPages, POPULAR_SURAHS, postPages, surahPages } from "@/lib/pages"
+import { localizePage } from "@/lib/pages-bn"
 import { site } from "@/lib/site"
 
 const socialIcons = {
@@ -16,19 +18,20 @@ const socialIcons = {
 const linkClass = "text-muted-foreground transition-colors hover:text-foreground"
 
 export function SiteFooter() {
+  const { locale, t, n } = useI18n()
   const mounted = useMounted()
 
   const columns = [
     {
-      heading: "Quran",
+      heading: t("Quran", "কুরআন"),
       links: appPages.filter((p) => p.section === "Quran" || p.section === "Prayer"),
     },
     {
-      heading: "Popular surahs",
+      heading: t("Popular surahs", "জনপ্রিয় সূরা"),
       links: POPULAR_SURAHS.slice(0, 5).flatMap((n) => surahPages[n - 1] ?? []),
     },
     {
-      heading: "Articles",
+      heading: t("Articles", "প্রবন্ধ"),
       links: [
         ...postPages.slice(0, 4),
         ...appPages.filter((p) => p.section === "Articles" || p.section === "About"),
@@ -44,8 +47,10 @@ export function SiteFooter() {
             <LogoMark className="size-10" />
             <span className="font-semibold tracking-wordmark">ILMIYAH</span>
           </p>
-          <p className="max-w-xs text-sm text-muted-foreground">{site.tagline}.</p>
-          <ul className="flex gap-1" aria-label="Developer links">
+          <p className="max-w-xs text-sm text-muted-foreground">
+            {t(`${site.tagline}.`, `${site.taglineBn}।`)}
+          </p>
+          <ul className="flex gap-1" aria-label={t("Developer links", "নির্মাতার লিংক")}>
             {site.social.map(({ label, href }) => {
               const Icon = socialIcons[label]
               return (
@@ -54,7 +59,10 @@ export function SiteFooter() {
                     href={href}
                     target="_blank"
                     rel="noreferrer"
-                    aria-label={`${site.author.name} on ${label}`}
+                    aria-label={t(
+                      `${site.author.name} on ${label}`,
+                      `${label}-এ ${site.author.name}`
+                    )}
                     className="flex size-9 items-center justify-center rounded-full text-muted-foreground transition-colors outline-none hover:bg-accent hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50"
                   >
                     <Icon className="size-4" />
@@ -75,7 +83,7 @@ export function SiteFooter() {
                     className={linkClass}
                     lang={page.lang === "bn" ? "bn" : undefined}
                   >
-                    {page.kind === "post" ? page.post.shortTitle : page.title}
+                    {page.kind === "post" ? page.post.shortTitle : localizePage(page, locale).title}
                   </Link>
                 </li>
               ))}
@@ -90,9 +98,9 @@ export function SiteFooter() {
           <p>
             ©{" "}
             <span className="inline-block w-[4ch] tabular-nums">
-              {mounted ? new Date().getFullYear() : null}
+              {mounted ? n(String(new Date().getFullYear())) : null}
             </span>{" "}
-            ILMIYAH · Built by{" "}
+            {t("ILMIYAH · Built by", "ইলমিয়াহ · নির্মাতা")}{" "}
             <a
               href={site.author.url}
               target="_blank"
@@ -103,7 +111,7 @@ export function SiteFooter() {
             </a>
           </p>
           <p>
-            Quran text from{" "}
+            {t("Quran text from", "কুরআনের পাঠ:")}{" "}
             <a
               href={site.sources.text.href}
               target="_blank"
@@ -112,7 +120,7 @@ export function SiteFooter() {
             >
               {site.sources.text.label}
             </a>
-            , audio from{" "}
+            {t(", audio from", ", অডিও:")}{" "}
             <a
               href={site.sources.audio.href}
               target="_blank"
@@ -121,14 +129,14 @@ export function SiteFooter() {
             >
               {site.sources.audio.label}
             </a>
-            .{" "}
+            {t(".", "।")}{" "}
             <a
               href={site.repository}
               target="_blank"
               rel="noreferrer"
               className="underline-offset-4 hover:text-foreground hover:underline"
             >
-              Source on GitHub
+              {t("Source on GitHub", "GitHub-এ সোর্স কোড")}
             </a>
           </p>
         </div>

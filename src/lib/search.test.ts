@@ -22,6 +22,11 @@ describe("filterSurahs", () => {
     expect(numbers("البقرة")).toEqual([2])
   })
 
+  test("matches the Bangla name and Bangla digits", () => {
+    expect(numbers("আল-বাকারা")).toEqual([2])
+    expect(numbers("৩৬")).toEqual([36])
+  })
+
   test("matches numbers exactly, not as substrings", () => {
     expect(numbers("2")).toEqual([2])
     expect(numbers("114")).toEqual([114])

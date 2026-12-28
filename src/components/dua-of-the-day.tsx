@@ -2,9 +2,11 @@ import { Link } from "@tanstack/react-router"
 import { ArrowRight } from "lucide-react"
 import { useMemo } from "react"
 import { DuaPlayButton } from "@/components/dua-reader"
+import { useI18n } from "@/components/locale-provider"
 import { Skeleton, SkeletonText } from "@/components/ui/skeleton"
 import { useMounted } from "@/hooks/use-mounted"
-import { duaAyahText, duaOfTheDay, duaSource, splitAtWord } from "@/lib/duas"
+import { duaAyahText, duaOfTheDay, duaReference, splitAtWord } from "@/lib/duas"
+import { getSurah } from "@/lib/surahs"
 
 const arabicClass =
   "mt-4 line-clamp-2 min-h-[2lh] font-arabic text-2xl leading-arabic text-foreground sm:text-3xl"
@@ -16,7 +18,11 @@ const PLACEHOLDER_ARABIC =
 const PLACEHOLDER_BANGLA =
   "হে আমাদের পালনকর্তা, আমাদেরকে দুনিয়াতেও কল্যাণ দান কর এবং আখেরাতেও কল্যাণ দান কর এবং আমাদেরকে দোযখের আযাব থেকে রক্ষা কর। হে আমাদের পালনকর্তা, সরল পথ প্রদর্শনের পর আমাদের অন্তরকে সত্য লংঘনে প্রবৃত্ত করো না।"
 
-const dateLabel = new Intl.DateTimeFormat("en", { weekday: "long", day: "numeric", month: "long" })
+const dateOptions = { weekday: "long", day: "numeric", month: "long" } as const
+const dateLabels = {
+  en: new Intl.DateTimeFormat("en", dateOptions),
+  bn: new Intl.DateTimeFormat("bn-BD", dateOptions),
+}
 
 /**
  * Home page card with one dua from the Quran, a different one each day (the same for every
@@ -24,9 +30,11 @@ const dateLabel = new Intl.DateTimeFormat("en", { weekday: "long", day: "numeric
  * prerendered card shows skeleton lines in the card's own elements: the same height exactly.
  */
 export function DuaOfTheDay() {
+  const { locale, t, n, surahName } = useI18n()
   const mounted = useMounted()
   const today = useMemo(() => (mounted ? new Date() : null), [mounted])
   const dua = today ? duaOfTheDay(today) : null
+  const surah = dua ? getSurah(dua.surah) : undefined
   const ayahs = dua ? duaAyahText(dua.slug) : []
   // The dua's own words: from where it begins in its first ayah, then its other ayahs whole.
   const arabic = ayahs
@@ -50,10 +58,14 @@ export function DuaOfTheDay() {
             id="daily-dua-heading"
             className="text-xs font-medium tracking-wide text-gold uppercase"
           >
-            Dua of the day
+            {t("Dua of the day", "আজকের দোয়া")}
           </h2>
           <p className="mt-0.5 truncate text-sm text-muted-foreground">
-            {today ? dateLabel.format(today) : <SkeletonText>Wednesday, 25 November</SkeletonText>}
+            {today ? (
+              dateLabels[locale].format(today)
+            ) : (
+              <SkeletonText>{t("Wednesday, 25 November", "বুধবার, ২৫ নভেম্বর")}</SkeletonText>
+            )}
           </p>
         </div>
         {dua ? (
@@ -76,8 +88,10 @@ export function DuaOfTheDay() {
           params={{ slug: dua.slug }}
           className="group mt-4 flex w-fit max-w-full items-center gap-1.5 text-sm font-medium hover:underline"
         >
-          <span className="truncate">{dua.title}</span>
-          <span className="shrink-0 text-muted-foreground tabular-nums">· {duaSource(dua)}</span>
+          <span className="truncate">{t(dua.title, dua.titleBn)}</span>
+          <span className="shrink-0 text-muted-foreground tabular-nums">
+            · {surah ? surahName(surah) : ""} {n(duaReference(dua))}
+          </span>
           <ArrowRight
             aria-hidden="true"
             className="size-4 shrink-0 transition-transform group-hover:translate-x-0.5 motion-reduce:transition-none"
@@ -85,7 +99,9 @@ export function DuaOfTheDay() {
         </Link>
       ) : (
         <p className="mt-4 truncate text-sm font-medium">
-          <SkeletonText>The dua of Musa · Ta-Ha 20:25–28</SkeletonText>
+          <SkeletonText>
+            {t("The dua of Musa · Ta-Ha 20:25–28", "রাব্বিশ রাহলি সাদরি · ত্ব-হা ২০:২৫–২৮")}
+          </SkeletonText>
         </p>
       )}
     </section>

@@ -22,6 +22,7 @@ import { duaCategory } from "../src/content/duas"
 import { getWriter } from "../src/content/writers"
 import { formatBanglaDate, toBanglaDigits } from "../src/lib/bangla"
 import { duaOpening, duaReference } from "../src/lib/duas"
+import { localizePath } from "../src/lib/locale"
 import {
   type AppPage,
   appPages,
@@ -382,29 +383,31 @@ async function renderCard(node: ReactNode, slug: string) {
 
 function llmsTxt() {
   const url = (path: string) => new URL(path, site.url).toString()
+  /** This file is in English, so it links the English pages (articles have one address). */
+  const english = (path: string) => url(localizePath(path, "en"))
   return [
     `# ${site.name}`,
     "",
     `> ${site.description}`,
     "",
-    "Surah pages contain the full Arabic text (Simple script, fully vowelled) with the Bangla translation by Muhiuddin Khan, prerendered as HTML. Every ayah has a permalink of the form /surah/<surah>#ayah-<ayah>. Audio streams from the Islamic Network CDN.",
+    "Surah pages contain the full Arabic text (Simple script, fully vowelled) with the Bangla translation by Muhiuddin Khan, prerendered as HTML. Every ayah has a permalink of the form /surah/<surah>#ayah-<ayah>. Every page is in Bangla at its own address and in English under /en. Audio streams from the Islamic Network CDN.",
     "",
     "## Main pages",
     "",
-    ...appPages.map((page) => `- [${page.title}](${url(page.path)}): ${page.metaDescription}`),
+    ...appPages.map((page) => `- [${page.title}](${english(page.path)}): ${page.metaDescription}`),
     "",
     "## Surahs",
     "",
     ...surahPages.map(
       ({ surah, path }) =>
-        `- [${surah.number}. ${surah.name} (${surah.meaning})](${url(path)}): ${surah.revelation}, ${surah.ayahs} ayahs.`
+        `- [${surah.number}. ${surah.name} (${surah.meaning})](${english(path)}): ${surah.revelation}, ${surah.ayahs} ayahs.`
     ),
     "",
     "## Duas and well-known ayahs",
     "",
     ...duaPages.map(
       ({ dua, surah, path }) =>
-        `- [${dua.title} (${dua.titleBn})](${url(path)}): Surah ${surah.name} ${duaReference(dua)}.`
+        `- [${dua.title} (${dua.titleBn})](${english(path)}): Surah ${surah.name} ${duaReference(dua)}.`
     ),
     "",
     "## Articles (Bangla)",

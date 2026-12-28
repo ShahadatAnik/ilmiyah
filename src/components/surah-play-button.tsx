@@ -1,4 +1,5 @@
 import { Loader2, Pause, Play } from "lucide-react"
+import { useI18n } from "@/components/locale-provider"
 import { useAudio } from "@/components/reader-provider"
 import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
@@ -16,10 +17,15 @@ export function SurahPlayButton({
   compact?: boolean
   className?: string
 }) {
+  const { t } = useI18n()
   const audio = useAudio()
   const loaded = audio.track?.surah === surah
   const playing = loaded && audio.playing
-  const label = playing ? "Pause" : loaded && !compact ? "Resume" : "Play"
+  const label = playing
+    ? t("Pause", "থামান")
+    : loaded && !compact
+      ? t("Resume", "আবার শুনুন")
+      : t("Play", "শুনুন")
 
   return (
     <Button

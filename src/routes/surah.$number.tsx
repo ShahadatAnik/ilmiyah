@@ -1,6 +1,7 @@
 import { createFileRoute, Link, notFound } from "@tanstack/react-router"
 import { ChevronLeft, ChevronRight } from "lucide-react"
 import { useRef } from "react"
+import { useI18n } from "@/components/locale-provider"
 import { SurahNumber } from "@/components/page-card"
 import { PageGuide } from "@/components/page-guide"
 import { PageLayout } from "@/components/page-layout"
@@ -10,6 +11,7 @@ import { SurahPlayButton } from "@/components/surah-play-button"
 import { SurahReader } from "@/components/surah-reader"
 import { SurahStickyBar } from "@/components/surah-sticky-bar"
 import { getSurahPage, ordinal, pageByPath, type SurahPage } from "@/lib/pages"
+import { localizePage } from "@/lib/pages-bn"
 import { loadSurahText } from "@/lib/quran-data"
 import { pageSeo } from "@/lib/seo"
 import { adjacentSurahs, parseSurahNumber } from "@/lib/surahs"
@@ -27,10 +29,10 @@ export const Route = createFileRoute("/surah/$number")({
     const page = surahPageFor(params.number)
     return { text: await loadSurahText(page.surah.number) }
   },
-  head: ({ params }) => {
+  head: ({ params, match }) => {
     const number = parseSurahNumber(params.number)
     const page = number ? getSurahPage(number) : undefined
-    return page ? pageSeo(page) : {}
+    return page ? pageSeo(page, match.context.locale) : {}
   },
   component: SurahRoute,
   pendingComponent: SurahSkeleton,
@@ -42,38 +44,48 @@ const neighbourClass =
 function SurahRoute() {
   const { number } = Route.useParams()
   const { text } = Route.useLoaderData()
-  const page = surahPageFor(number)
+  const { locale, t, n, surahName, surahMeaning, revelation, ayahs } = useI18n()
+  const page = localizePage(surahPageFor(number), locale)
   const { surah } = page
+  const name = surahName(surah)
   const { previous, next } = adjacentSurahs(surah.number)
   const headerEnd = useRef<HTMLDivElement>(null)
   const juz = surah.juz.length > 1 ? `${surah.juz[0]}–${surah.juz.at(-1)}` : surah.juz[0]
   const facts = [
-    surah.revelation,
-    `${surah.ayahs} ayahs`,
-    `Juz ${juz}`,
-    `${ordinal(surah.revelationOrder)} revealed of 114`,
+    revelation(surah.revelation),
+    ayahs(surah.ayahs),
+    t(`Juz ${juz}`, n(`পারা ${juz}`)),
+    t(
+      `${ordinal(surah.revelationOrder)} revealed of 114`,
+      `নাযিলের ক্রমে ${n(surah.revelationOrder)} নম্বর`
+    ),
   ]
 
   return (
     <PageLayout
-      trail={[{ label: "Surahs", link: pageByPath.surahs.link }]}
-      crumb={surah.name}
+      trail={[{ label: t("Surahs", "সূরা"), link: pageByPath.surahs.link }]}
+      crumb={name}
       // The name never breaks at its hyphen ("Surah Al-" / "Mutaffifin"); it wraps whole.
       title={
         <>
-          Surah <span className="whitespace-nowrap">{surah.name}</span>
+          {t("Surah", "সূরা")} <span className="whitespace-nowrap">{name}</span>
         </>
       }
       media={<SurahNumber n={surah.number} className="size-12 text-base" />}
       description={
         <>
-          {surah.meaning} ·{" "}
-          <span lang="bn" className="leading-none">
-            {surah.meaningBn}
-          </span>
+          {surahMeaning(surah)}
+          {locale === "en" ? (
+            <>
+              {" · "}
+              <span lang="bn" className="leading-none">
+                {surah.meaningBn}
+              </span>
+            </>
+          ) : null}
         </>
       }
-      meta={<HeaderFacts label="About this surah" facts={facts} />}
+      meta={<HeaderFacts label={t("About this surah", "সূরাটি সম্পর্কে")} facts={facts} />}
       titleAside={<ArabicNameAside text={surah.arabic} />}
       actions={
         <ReadingActions arabic={surah.arabic}>
@@ -88,7 +100,7 @@ function SurahRoute() {
       <SurahReader text={text} />
 
       <nav
-        aria-label="Previous and next surah"
+        aria-label={t("Previous and next surah", "আগের ও পরের সূরা")}
         className="mt-10 grid grid-cols-1 gap-4 sm:grid-cols-2"
       >
         <Link
@@ -98,9 +110,11 @@ function SurahRoute() {
         >
           <ChevronLeft className="size-5 shrink-0 text-muted-foreground" aria-hidden="true" />
           <span>
-            <span className="block text-xs text-muted-foreground">Previous surah</span>
+            <span className="block text-xs text-muted-foreground">
+              {t("Previous surah", "আগের সূরা")}
+            </span>
             <span className="font-medium">
-              {previous.number}. {previous.name}
+              {n(previous.number)}. {surahName(previous)}
             </span>
           </span>
         </Link>
@@ -110,9 +124,11 @@ function SurahRoute() {
           className={`${neighbourClass} justify-end text-right`}
         >
           <span>
-            <span className="block text-xs text-muted-foreground">Next surah</span>
+            <span className="block text-xs text-muted-foreground">
+              {t("Next surah", "পরের সূরা")}
+            </span>
             <span className="font-medium">
-              {next.number}. {next.name}
+              {n(next.number)}. {surahName(next)}
             </span>
           </span>
           <ChevronRight className="size-5 shrink-0 text-muted-foreground" aria-hidden="true" />
