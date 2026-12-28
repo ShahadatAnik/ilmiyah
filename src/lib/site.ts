@@ -4,17 +4,22 @@ export const site = {
   /** Bangla name, shown in the hero. */
   nameBn: "ইলমিয়াহ",
   tagline: "A daily dose of Islamic knowledge",
+  taglineBn: "প্রতিদিন একটু ইসলামি জ্ঞান",
   /** Title of the home page; other pages use "<page title> | <name>". */
   homeTitle: "ILMIYAH: Quran in Arabic & Bangla with Audio",
+  homeTitleBn: "ইলমিয়াহ: বাংলা অর্থ ও অডিওসহ কুরআন",
   description:
     "Read all 114 surahs of the Quran in Arabic with Bangla translation and recitation audio, search the Quran in any language, and read Bangla Islamic articles.",
+  descriptionBn:
+    "আরবি, বাংলা অনুবাদ ও তিলাওয়াতসহ কুরআনের ১১৪টি সূরা পড়ুন, যেকোনো ভাষায় কুরআনে শব্দ খুঁজুন, আর পড়ুন বাংলা ইসলামি প্রবন্ধ।",
   url: "https://ilmiyah.netlify.app",
   locale: "en_US",
+  localeBn: "bn_BD",
   author: {
     name: "Shahadat Anik",
     url: "https://shahadatanik.github.io/",
   },
-  repository: "https://github.com/ShahadatAnik/Quran-ReactJS-ChakraUI-Webapp",
+  repository: "https://github.com/ShahadatAnik/ilmiyah",
   social: [
     { label: "Website", href: "https://shahadatanik.github.io/" },
     { label: "Facebook", href: "https://www.facebook.com/md.shahadat.anik/" },

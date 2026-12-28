@@ -1,5 +1,6 @@
 import { Link } from "@tanstack/react-router"
 import { ArrowLeft, Compass } from "lucide-react"
+import { useI18n } from "@/components/locale-provider"
 import { Button } from "@/components/ui/button"
 import {
   Empty,
@@ -9,8 +10,10 @@ import {
   EmptyMedia,
 } from "@/components/ui/empty"
 import { appPages } from "@/lib/pages"
+import { localizePage } from "@/lib/pages-bn"
 
 export function NotFound() {
+  const { locale, t, n } = useI18n()
   return (
     <div className="mx-auto flex w-full max-w-2xl flex-1 items-center px-4 py-16">
       <Empty>
@@ -18,13 +21,15 @@ export function NotFound() {
           <EmptyMedia variant="icon">
             <Compass />
           </EmptyMedia>
-          <p className="text-6xl leading-none font-semibold tracking-tight text-gold">404</p>
+          <p className="text-6xl leading-none font-semibold tracking-tight text-gold">{n("404")}</p>
           <h1 data-slot="empty-title" className="font-heading text-lg font-medium tracking-tight">
-            This page doesn't exist
+            {t("This page doesn't exist", "এই পাতাটি নেই")}
           </h1>
           <EmptyDescription>
-            The page you're looking for doesn't exist or has moved. Surahs live at addresses like
-            /surah/36. Try one of these instead.
+            {t(
+              "The page you're looking for doesn't exist or has moved. Surahs live at addresses like /en/surah/36. Try one of these instead.",
+              "আপনি যে পাতাটি খুঁজছেন তা নেই, অথবা সরিয়ে নেওয়া হয়েছে। সূরার ঠিকানা হয় /surah/36-এর মতো। নিচের কোনো একটি দেখতে পারেন।"
+            )}
           </EmptyDescription>
         </EmptyHeader>
         <EmptyContent>
@@ -33,7 +38,7 @@ export function NotFound() {
               <Button key={page.path} variant="outline" size="sm" asChild>
                 <Link {...page.link}>
                   <page.icon />
-                  {page.title}
+                  {localizePage(page, locale).title}
                 </Link>
               </Button>
             ))}
@@ -41,7 +46,7 @@ export function NotFound() {
           <Button asChild>
             <Link to="/">
               <ArrowLeft />
-              Back to home
+              {t("Back to home", "হোমে ফিরুন")}
             </Link>
           </Button>
         </EmptyContent>

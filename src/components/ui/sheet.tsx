@@ -2,6 +2,7 @@ import { cn } from "cn"
 import { XIcon } from "lucide-react"
 import { Dialog as SheetPrimitive } from "radix-ui"
 import type * as React from "react"
+import { useI18n } from "@/components/locale-provider"
 import { Button } from "@/components/ui/button"
 
 /** A panel that slides in from the edge of the screen (a Radix dialog underneath). */
@@ -41,6 +42,7 @@ function SheetContent({
 }: React.ComponentProps<typeof SheetPrimitive.Content> & {
   side?: "right" | "left"
 }) {
+  const { t } = useI18n()
   return (
     <SheetPrimitive.Portal>
       <SheetOverlay />
@@ -60,7 +62,7 @@ function SheetContent({
         <SheetPrimitive.Close asChild>
           <Button variant="ghost" size="icon-sm" className="absolute top-3 right-3">
             <XIcon />
-            <span className="sr-only">Close</span>
+            <span className="sr-only">{t("Close", "বন্ধ করুন")}</span>
           </Button>
         </SheetPrimitive.Close>
       </SheetPrimitive.Content>

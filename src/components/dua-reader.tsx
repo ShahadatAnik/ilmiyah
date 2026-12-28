@@ -1,6 +1,7 @@
 import { Loader2, Pause, Play } from "lucide-react"
 import { useCallback, useRef, useState } from "react"
 import { AyahItem } from "@/components/ayah-item"
+import { useI18n } from "@/components/locale-provider"
 import { useAudio, useReader } from "@/components/reader-provider"
 import { TafsirDialog } from "@/components/tafsir-dialog"
 import { Button } from "@/components/ui/button"
@@ -20,6 +21,7 @@ import { getSurah } from "@/lib/surahs"
  * it is the one playing.
  */
 export function DuaPlayButton({ dua, className }: { dua: Dua; className?: string }) {
+  const { t } = useI18n()
   const audio = useAudio()
   const track = audio.track
   const loaded =
@@ -44,7 +46,7 @@ export function DuaPlayButton({ dua, className }: { dua: Dua; className?: string
       ) : (
         <Play />
       )}
-      {playing ? "Pause" : loaded ? "Resume" : "Play"}
+      {playing ? t("Pause", "থামান") : loaded ? t("Resume", "আবার শুনুন") : t("Play", "শুনুন")}
     </Button>
   )
 }

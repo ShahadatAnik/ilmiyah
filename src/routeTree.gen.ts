@@ -13,7 +13,9 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as SplatRouteImport } from './routes/$'
 import { Route as AyahRouteImport } from './routes/ayah'
 import { Route as HistoryRouteImport } from './routes/history'
+import { Route as ListenRouteImport } from './routes/listen'
 import { Route as PrayerTimesRouteImport } from './routes/prayer-times'
+import { Route as QuranDataRouteImport } from './routes/quran-data'
 import { Route as SearchRouteImport } from './routes/search'
 import { Route as WritersRouteImport } from './routes/writers'
 import { Route as BlogIndexRouteImport } from './routes/blog.index'
@@ -43,9 +45,19 @@ const HistoryRoute = HistoryRouteImport.update({
   path: '/history',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ListenRoute = ListenRouteImport.update({
+  id: '/listen',
+  path: '/listen',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const PrayerTimesRoute = PrayerTimesRouteImport.update({
   id: '/prayer-times',
   path: '/prayer-times',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const QuranDataRoute = QuranDataRouteImport.update({
+  id: '/quran-data',
+  path: '/quran-data',
   getParentRoute: () => rootRouteImport,
 } as any)
 const SearchRoute = SearchRouteImport.update({
@@ -94,7 +106,9 @@ export interface FileRoutesByFullPath {
   '/$': typeof SplatRoute
   '/ayah': typeof AyahRoute
   '/history': typeof HistoryRoute
+  '/listen': typeof ListenRoute
   '/prayer-times': typeof PrayerTimesRoute
+  '/quran-data': typeof QuranDataRoute
   '/search': typeof SearchRoute
   '/writers': typeof WritersRoute
   '/blog/$slug': typeof BlogSlugRoute
@@ -109,7 +123,9 @@ export interface FileRoutesByTo {
   '/$': typeof SplatRoute
   '/ayah': typeof AyahRoute
   '/history': typeof HistoryRoute
+  '/listen': typeof ListenRoute
   '/prayer-times': typeof PrayerTimesRoute
+  '/quran-data': typeof QuranDataRoute
   '/search': typeof SearchRoute
   '/writers': typeof WritersRoute
   '/blog/$slug': typeof BlogSlugRoute
@@ -125,7 +141,9 @@ export interface FileRoutesById {
   '/$': typeof SplatRoute
   '/ayah': typeof AyahRoute
   '/history': typeof HistoryRoute
+  '/listen': typeof ListenRoute
   '/prayer-times': typeof PrayerTimesRoute
+  '/quran-data': typeof QuranDataRoute
   '/search': typeof SearchRoute
   '/writers': typeof WritersRoute
   '/blog/$slug': typeof BlogSlugRoute
@@ -142,7 +160,9 @@ export interface FileRouteTypes {
     | '/$'
     | '/ayah'
     | '/history'
+    | '/listen'
     | '/prayer-times'
+    | '/quran-data'
     | '/search'
     | '/writers'
     | '/blog/$slug'
@@ -157,7 +177,9 @@ export interface FileRouteTypes {
     | '/$'
     | '/ayah'
     | '/history'
+    | '/listen'
     | '/prayer-times'
+    | '/quran-data'
     | '/search'
     | '/writers'
     | '/blog/$slug'
@@ -172,7 +194,9 @@ export interface FileRouteTypes {
     | '/$'
     | '/ayah'
     | '/history'
+    | '/listen'
     | '/prayer-times'
+    | '/quran-data'
     | '/search'
     | '/writers'
     | '/blog/$slug'
@@ -188,7 +212,9 @@ export interface RootRouteChildren {
   SplatRoute: typeof SplatRoute
   AyahRoute: typeof AyahRoute
   HistoryRoute: typeof HistoryRoute
+  ListenRoute: typeof ListenRoute
   PrayerTimesRoute: typeof PrayerTimesRoute
+  QuranDataRoute: typeof QuranDataRoute
   SearchRoute: typeof SearchRoute
   WritersRoute: typeof WritersRoute
   BlogSlugRoute: typeof BlogSlugRoute
@@ -229,11 +255,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof HistoryRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/listen': {
+      id: '/listen'
+      path: '/listen'
+      fullPath: '/listen'
+      preLoaderRoute: typeof ListenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/prayer-times': {
       id: '/prayer-times'
       path: '/prayer-times'
       fullPath: '/prayer-times'
       preLoaderRoute: typeof PrayerTimesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/quran-data': {
+      id: '/quran-data'
+      path: '/quran-data'
+      fullPath: '/quran-data'
+      preLoaderRoute: typeof QuranDataRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/search': {
@@ -300,7 +340,9 @@ const rootRouteChildren: RootRouteChildren = {
   SplatRoute: SplatRoute,
   AyahRoute: AyahRoute,
   HistoryRoute: HistoryRoute,
+  ListenRoute: ListenRoute,
   PrayerTimesRoute: PrayerTimesRoute,
+  QuranDataRoute: QuranDataRoute,
   SearchRoute: SearchRoute,
   WritersRoute: WritersRoute,
   BlogSlugRoute: BlogSlugRoute,

@@ -1,8 +1,10 @@
 import { Link } from "@tanstack/react-router"
+import { useI18n } from "@/components/locale-provider"
 import { LogoMark } from "@/components/logo-mark"
 import { cn } from "@/lib/utils"
 
 export function Logo({ className }: { className?: string }) {
+  const { t } = useI18n()
   return (
     <Link
       to="/"
@@ -10,7 +12,7 @@ export function Logo({ className }: { className?: string }) {
         "group flex items-center gap-2.5 rounded-md outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
         className
       )}
-      aria-label="ILMIYAH home"
+      aria-label={t("ILMIYAH home", "ইলমিয়াহ হোম")}
     >
       <LogoMark className="size-8 drop-shadow-sm transition-transform duration-500 ease-out group-hover:scale-110 motion-reduce:transition-none" />
       <span className="text-wordmark leading-none font-semibold tracking-wordmark">ILMIYAH</span>

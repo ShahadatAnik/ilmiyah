@@ -1,5 +1,6 @@
 import { ChevronsUpDown } from "lucide-react"
 import { type ReactNode, useEffect, useRef, useState } from "react"
+import { useI18n } from "@/components/locale-provider"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import {
@@ -92,8 +93,9 @@ export function Picker({
   defaultValue,
   loading = false,
   searchPlaceholder,
-  emptyText = "Nothing matches.",
+  emptyText,
 }: PickerProps) {
+  const { t } = useI18n()
   const [open, setOpen] = useState(false)
   /** The highlighted (keyboard) item, which starts on the selected option. */
   const [active, setActive] = useState("")
@@ -169,7 +171,7 @@ export function Picker({
           >
             {loading && optionCount === 0 ? (
               <div aria-busy="true" className="space-y-1 p-1">
-                <span className="sr-only">Loading the list…</span>
+                <span className="sr-only">{t("Loading the list…", "তালিকা আসছে…")}</span>
                 {SKELETON_ROWS.map((width) => (
                   <div key={width} className="flex items-center gap-2 px-2 py-2">
                     <Skeleton className="h-5 w-7 shrink-0" />
@@ -178,7 +180,7 @@ export function Picker({
                 ))}
               </div>
             ) : (
-              <CommandEmpty>{emptyText}</CommandEmpty>
+              <CommandEmpty>{emptyText ?? t("Nothing matches.", "কিছু মেলেনি।")}</CommandEmpty>
             )}
             {groups.map((group) => (
               <CommandGroup key={group.key} heading={group.heading}>
@@ -205,7 +207,7 @@ export function Picker({
                         <span className="truncate">{option.label}</span>
                         {option.value === defaultValue ? (
                           <Badge variant="secondary" className="h-4 px-1.5 text-3xs">
-                            Default
+                            {t("Default", "ডিফল্ট")}
                           </Badge>
                         ) : null}
                       </span>

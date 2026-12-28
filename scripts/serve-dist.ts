@@ -2,7 +2,7 @@
  * Serves dist/client the way Netlify does, for checking a production build locally:
  *   1. the 301 redirects from netlify.toml, and its Content-Type headers for exact paths
  *   2. the exact file, then <path>.html, then <path>/index.html
- *   3. otherwise /_shell.html with status 404
+ *   3. otherwise /_shell.html (/en/404.html under /en/) with status 404
  *
  * Usage: bun scripts/serve-dist.ts [port]   (default 4173)
  */
@@ -67,7 +67,7 @@ const server = Bun.serve({
         return new Response(found, type ? { headers: { "content-type": type } } : undefined)
       }
     }
-    const shell = await file("/_shell.html")
+    const shell = await file(decoded.startsWith("/en/") ? "/en/404.html" : "/_shell.html")
     return new Response(shell ?? "Not found", {
       status: 404,
       headers: { "content-type": "text/html; charset=utf-8" },

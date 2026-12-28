@@ -1,14 +1,16 @@
 import { createFileRoute, Link, notFound } from "@tanstack/react-router"
 import { ArrowRight } from "lucide-react"
 import { DuaPlayButton, DuaReader } from "@/components/dua-reader"
+import { useI18n } from "@/components/locale-provider"
 import { SurahNumber } from "@/components/page-card"
 import { PageGuide } from "@/components/page-guide"
 import { PageLayout } from "@/components/page-layout"
 import { ArabicNameAside, HeaderFacts, ReadingActions } from "@/components/reading-header"
 import { DuaSkeleton } from "@/components/skeletons"
 import { duaCategory } from "@/content/duas"
-import { duaSource } from "@/lib/duas"
+import { duaReference } from "@/lib/duas"
 import { type DuaPage, getDuaPage, pageByPath } from "@/lib/pages"
+import { localizePage, speakerBn } from "@/lib/pages-bn"
 import { pageSeo } from "@/lib/seo"
 import { ayahId } from "@/lib/surahs"
 
@@ -23,9 +25,9 @@ export const Route = createFileRoute("/duas/$slug")({
   loader: ({ params }) => {
     duaPageFor(params.slug)
   },
-  head: ({ params }) => {
+  head: ({ params, match }) => {
     const page = getDuaPage(params.slug)
-    return page ? pageSeo(page) : {}
+    return page ? pageSeo(page, match.context.locale) : {}
   },
   component: DuaRoute,
   pendingComponent: DuaSkeleton,
@@ -34,24 +36,27 @@ export const Route = createFileRoute("/duas/$slug")({
 /** Laid out like a surah page: same header, same ayah list, with a link to the full surah. */
 function DuaRoute() {
   const { slug } = Route.useParams()
-  const page = duaPageFor(slug)
+  const { locale, t, n, surahName, ayahs } = useI18n()
+  const page = localizePage(duaPageFor(slug), locale)
   const { dua, surah } = page
-  const count = dua.to - dua.from + 1
+  const category = duaCategory(dua.category)
   const facts = [
-    duaSource(dua),
-    duaCategory(dua.category).title,
-    `${count} ${count === 1 ? "ayah" : "ayahs"}`,
-    ...(dua.saidBy ? [`The dua of ${dua.saidBy}`] : []),
+    `${surahName(surah)} ${n(duaReference(dua))}`,
+    t(category.title, category.titleBn),
+    ayahs(dua.to - dua.from + 1),
+    ...(dua.saidBy ? [t(`The dua of ${dua.saidBy}`, `দোয়া করেছেন ${speakerBn(dua.saidBy)}`)] : []),
   ]
 
   return (
     <PageLayout
-      trail={[{ label: "Duas", link: pageByPath.duas.link }]}
-      crumb={dua.title}
-      title={dua.title}
+      trail={[{ label: t("Duas", "দোয়া"), link: pageByPath.duas.link }]}
+      crumb={page.title}
+      title={page.title}
       media={<SurahNumber n={surah.number} className="size-12 text-base" />}
-      description={<span lang="bn">{dua.titleBn}</span>}
-      meta={<HeaderFacts label="About this dua" facts={facts} />}
+      description={
+        locale === "en" ? <span lang="bn">{dua.titleBn}</span> : t(category.title, category.titleBn)
+      }
+      meta={<HeaderFacts label={t("About this dua", "দোয়াটি সম্পর্কে")} facts={facts} />}
       titleAside={<ArabicNameAside text={surah.arabic} />}
       actions={
         <ReadingActions arabic={surah.arabic}>
@@ -64,7 +69,10 @@ function DuaRoute() {
       <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-border/50 pt-4 text-sm">
         {dua.startsAtWord ? (
           <p className="text-muted-foreground">
-            The dua is part of a longer ayah: its words are in full colour.
+            {t(
+              "The dua is part of a longer ayah: its words are in full colour.",
+              "দোয়াটি একটি বড় আয়াতের অংশ: দোয়ার শব্দগুলো গাঢ় রঙে দেখানো।"
+            )}
           </p>
         ) : (
           <span />
@@ -75,7 +83,10 @@ function DuaRoute() {
           hash={ayahId(dua.from)}
           className="group inline-flex items-center gap-1.5 font-medium text-primary hover:underline"
         >
-          Read in context in Surah {surah.name}
+          {t(
+            `Read in context in Surah ${surah.name}`,
+            `আগে-পরের আয়াতসহ পড়ুন: সূরা ${surahName(surah)}`
+          )}
           <ArrowRight
             aria-hidden="true"
             className="size-4 transition-transform group-hover:translate-x-0.5 motion-reduce:transition-none"

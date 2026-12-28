@@ -1,5 +1,6 @@
 import { Check, Copy } from "lucide-react"
 import type { ComponentProps } from "react"
+import { useI18n } from "@/components/locale-provider"
 import { Button } from "@/components/ui/button"
 import { useCopyToClipboard } from "@/hooks/use-copy-to-clipboard"
 
@@ -11,13 +12,14 @@ interface CopyButtonProps extends Omit<ComponentProps<typeof Button>, "onClick" 
 
 export function CopyButton({
   value,
-  label = "Copy",
+  label,
   successMessage,
   variant = "outline",
   size = "sm",
   ...props
 }: CopyButtonProps) {
   const { copied, copy } = useCopyToClipboard()
+  const { t } = useI18n()
 
   return (
     <Button
@@ -29,7 +31,9 @@ export function CopyButton({
       {...props}
     >
       {copied ? <Check className="text-primary" /> : <Copy />}
-      <span aria-live="polite">{copied ? "Copied" : label}</span>
+      <span aria-live="polite">
+        {copied ? t("Copied", "কপি হয়েছে") : (label ?? t("Copy", "কপি"))}
+      </span>
     </Button>
   )
 }

@@ -1,6 +1,7 @@
 import { useRouterState } from "@tanstack/react-router"
 import { type RefObject, useCallback, useEffect, useRef, useState } from "react"
 import { AyahItem } from "@/components/ayah-item"
+import { useI18n } from "@/components/locale-provider"
 import { useAudio, useReader } from "@/components/reader-provider"
 import { TafsirDialog } from "@/components/tafsir-dialog"
 import { useReadingTracker } from "@/hooks/use-reading-tracker"
@@ -80,6 +81,7 @@ interface SurahReaderProps {
 
 /** The ayahs of one surah with the reader's chosen editions, audio and permalinks. */
 export function SurahReader({ text }: SurahReaderProps) {
+  const { t } = useI18n()
   const { settings, restored } = useReader()
   const audio = useAudio()
   const list = useRef<HTMLOListElement>(null)
@@ -138,7 +140,9 @@ export function SurahReader({ text }: SurahReaderProps) {
     // replace as skeleton lines (or hides hidden translations), before the first paint.
     <div data-reader-pending={restored ? undefined : ""}>
       <p aria-live="polite" className="sr-only">
-        {editions.status === "loading" ? "Loading the selected edition" : ""}
+        {editions.status === "loading"
+          ? t("Loading the selected edition", "বেছে নেওয়া সংস্করণটি আসছে")
+          : ""}
       </p>
 
       {text.bismillah ? (

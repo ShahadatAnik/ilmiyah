@@ -2,16 +2,19 @@ import type { LucideIcon } from "lucide-react"
 import {
   BookOpen,
   BookOpenText,
+  ChartColumn,
   Clock,
   Feather,
   HandHeart,
   Hash,
+  Headphones,
   Newspaper,
   Search,
   UsersRound,
 } from "lucide-react"
 import { type Dua, duaCategory, duas } from "@/content/duas"
 import { getPost, type Post, posts } from "@/content/posts"
+import { surahAliasesBn, surahNamesBn } from "@/content/surah-names-bn"
 import { getWriter } from "@/content/writers"
 import { duaReference } from "@/lib/duas"
 import { META_DESCRIPTION_RANGE, SEO_TITLE_MAX } from "@/lib/seo-limits"
@@ -27,7 +30,18 @@ export interface Faq {
 
 /** Typed link target for <Link {...page.link} />. */
 export type PageLink =
-  | { to: "/surah" | "/ayah" | "/duas" | "/prayer-times" | "/search" | "/blog" | "/writers" }
+  | {
+      to:
+        | "/surah"
+        | "/ayah"
+        | "/duas"
+        | "/prayer-times"
+        | "/search"
+        | "/quran-data"
+        | "/listen"
+        | "/blog"
+        | "/writers"
+    }
   | { to: "/surah/$number"; params: { number: string } }
   | { to: "/duas/$slug"; params: { slug: string } }
   | { to: "/blog/$slug"; params: { slug: string } }
@@ -141,7 +155,7 @@ const ayahPage: AppPage = {
     {
       question: "Can I share a link to a single ayah?",
       answer:
-        "Yes. Every ayah has a permanent link such as /surah/2#ayah-255. Opening it scrolls straight to that ayah in its surah and highlights it.",
+        "Yes. Every ayah has a permanent link such as /en/surah/2#ayah-255. Opening it scrolls straight to that ayah in its surah and highlights it.",
     },
     {
       question: "Which reciter and translation are used?",
@@ -258,6 +272,86 @@ const searchPage: AppPage = {
   ],
 }
 
+const quranDataPage: AppPage = {
+  kind: "app",
+  path: "/quran-data",
+  link: { to: "/quran-data" },
+  title: "Quran in numbers",
+  summary: "Charts of the Quran's surahs, words and letters, and a counter for any word.",
+  description:
+    "The Quran's text as charts: how long the surahs are, how often each prophet is named, which letters are used most, and a counter for any Arabic word.",
+  section: "Quran",
+  icon: ChartColumn,
+  keywords: [
+    "data",
+    "statistics",
+    "analysis",
+    "charts",
+    "word count",
+    "how many times",
+    "numbers",
+    "miracle",
+    "golden ratio",
+    "abjad",
+    "786",
+    "পরিসংখ্যান",
+    "সংখ্যা",
+  ],
+  seoTitle: "Quran in Numbers: Words, Letters & Charts",
+  metaDescription:
+    "How many words and letters are in the Quran, how often each prophet is named, and how long each surah is, in charts. Count any Arabic word yourself.",
+  lang: "en",
+  howTo: [
+    "Point at or tap any bar or dot to see its exact figure. Select a surah's column to open the surah.",
+    "Switch the surah chart between ayahs, words and letters, or put the surahs in the order they were revealed.",
+    "Type an Arabic word into the counter to see how often it is written, in which surahs, and in which forms.",
+    "Open the table under a chart to read the same figures as text.",
+  ],
+  faqs: [
+    {
+      question: "How many words and letters are in the Quran?",
+      answer:
+        "In the text used on this site there are 6,236 ayahs, 77,797 words and 330,709 letters. Other counts differ a little, because they depend on the spelling of the edition, on what is counted as one word, and on whether the Bismillah above each surah is included. Here it is not.",
+    },
+    {
+      question: "Which prophet is named most often in the Quran?",
+      answer:
+        "Musa, 136 times, followed by Ibrahim, 69 times, and Nuh, 43 times. The count is of the name itself; ayahs that speak of a prophet without naming him are not included.",
+    },
+    {
+      question: "Is the word “day” really in the Quran 365 times?",
+      answer:
+        "Yes, if you count the singular word on its own, with or without “the” and joined letters such as “and”. Forms such as “that day” (yawma'idhin), “two days”, “days” and “their day” are separate and are not in the 365. With them the total is higher.",
+    },
+    {
+      question: "Do these numbers prove anything?",
+      answer:
+        "This page only counts. Every figure says which written forms are in it, because choosing other forms gives another number. What a figure means is for the reader and for people of knowledge to judge.",
+    },
+    {
+      question: "Where does the text come from?",
+      answer:
+        "From the Arabic text shown on the surah pages: AlQuran Cloud's Simple edition, which writes words in modern spelling. An edition in the Uthmani script spells some words differently, so its counts can differ.",
+    },
+  ],
+}
+
+const listenPage: IndexPage = {
+  kind: "index",
+  path: "/listen",
+  link: { to: "/listen" },
+  title: "Listen",
+  summary: "Quran recitations from YouTube, played right on the page.",
+  description: "Quran recitations from YouTube, played right here on the page.",
+  section: "Quran",
+  icon: Headphones,
+  keywords: ["youtube", "video", "tilawat", "recitation", "audio", "তিলাওয়াত", "ভিডিও", "ইউটিউব"],
+  seoTitle: "Listen to Quran Recitation Videos",
+  metaDescription:
+    "Listen to Quran recitations from YouTube, such as the 3 Quls and Ayat al-Kursi, right on the page, with links to read each surah in Arabic and Bangla.",
+  lang: "en",
+}
+
 const blogPage: IndexPage = {
   kind: "index",
   path: "/blog",
@@ -322,6 +416,8 @@ function surahPageOf(surah: Surah): SurahPage {
       surah.altName,
       meaning,
       surah.meaningBn,
+      surahNamesBn[number - 1] ?? "",
+      ...(surahAliasesBn[number] ?? []),
       surah.arabic,
       String(number),
       `sura ${number}`,
@@ -354,7 +450,7 @@ function surahPageOf(surah: Surah): SurahPage {
       `Read each of the ${ayahs} ${ayahWord} in Arabic, with the Bangla translation below it.`,
       `Press play on any ayah to hear it recited. Playback continues through the rest of Surah ${name}.`,
       "Open Reader settings (the sliders icon at the top of the page) to change the Arabic script, translation, reciter or text size.",
-      `Use the link button on an ayah to copy its permanent link, such as /surah/${number}#ayah-1.`,
+      `Use the link button on an ayah to copy its permanent link, such as /en/surah/${number}#ayah-1.`,
     ],
     faqs: [
       {
@@ -498,6 +594,8 @@ export const appPages = [
   duasPage,
   prayerTimesPage,
   searchPage,
+  quranDataPage,
+  listenPage,
   blogPage,
   writersPage,
 ] as const
@@ -508,6 +606,8 @@ export const pageByPath = {
   duas: duasPage,
   prayerTimes: prayerTimesPage,
   search: searchPage,
+  quranData: quranDataPage,
+  listen: listenPage,
   blog: blogPage,
   writers: writersPage,
 } as const

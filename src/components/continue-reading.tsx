@@ -1,5 +1,6 @@
 import { Link } from "@tanstack/react-router"
 import { ArrowRight, BookMarked, BookOpen } from "lucide-react"
+import { useI18n } from "@/components/locale-provider"
 import { useReader } from "@/components/reader-provider"
 import { ReadingStrip } from "@/components/reading-history"
 import { Skeleton, SkeletonText } from "@/components/ui/skeleton"
@@ -17,6 +18,7 @@ const frameClass =
  */
 export function ContinueReading() {
   const { lastRead, restored } = useReader()
+  const { t, n, surahName, surahMeaning } = useI18n()
   if (!restored) {
     return (
       // The card's own markup, with skeleton text in its two lines: exactly its height.
@@ -25,10 +27,12 @@ export function ContinueReading() {
           <Skeleton className="size-11 shrink-0 rounded-xl" />
           <div className="min-w-0 flex-1">
             <p className="text-xs">
-              <SkeletonText>Continue reading</SkeletonText>
+              <SkeletonText>{t("Continue reading", "পড়া চালিয়ে যান")}</SkeletonText>
             </p>
             <p className="truncate font-medium">
-              <SkeletonText>Al-Baqarah · ayah 255 of 286</SkeletonText>
+              <SkeletonText>
+                {t("Al-Baqarah · ayah 255 of 286", "আল-বাকারা · ২৮৬ আয়াতের ২৫৫")}
+              </SkeletonText>
             </p>
             <Skeleton className="mt-2 h-1 rounded-full" />
           </div>
@@ -56,11 +60,16 @@ export function ContinueReading() {
         </span>
         <span className="min-w-0 flex-1">
           <span className="block text-xs text-muted-foreground">
-            {position ? "Continue reading" : "Start reading"}
+            {position ? t("Continue reading", "পড়া চালিয়ে যান") : t("Start reading", "পড়া শুরু করুন")}
           </span>
           <span className="block truncate font-medium">
-            {surah.name}
-            {position ? ` · ayah ${position.ayah} of ${surah.ayahs}` : ` · ${surah.meaning}`}
+            {surahName(surah)}
+            {position
+              ? t(
+                  ` · ayah ${position.ayah} of ${surah.ayahs}`,
+                  n(` · ${surah.ayahs} আয়াতের ${position.ayah}`)
+                )
+              : ` · ${surahMeaning(surah)}`}
           </span>
           {/* The bar is decorative: the text above already says how far you are. */}
           <span aria-hidden="true" className="mt-2 block h-1 overflow-hidden rounded-full bg-muted">

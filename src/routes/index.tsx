@@ -2,8 +2,10 @@ import { createFileRoute, Link } from "@tanstack/react-router"
 import { ArrowRight, BookOpen, Search } from "lucide-react"
 import { ContinueReading } from "@/components/continue-reading"
 import { DuaOfTheDay } from "@/components/dua-of-the-day"
+import { useI18n } from "@/components/locale-provider"
 import { PageCard, PostCard, SurahCard } from "@/components/page-card"
 import { NextPrayerCard } from "@/components/prayer-times"
+import { QuranNumbersCard } from "@/components/quran-numbers-card"
 import { useFrequentSurahs } from "@/components/reading-history"
 import { HomeSkeleton, SurahCardSkeleton } from "@/components/skeletons"
 import { Button } from "@/components/ui/button"
@@ -20,13 +22,16 @@ import { homeSeo } from "@/lib/seo"
 import { site } from "@/lib/site"
 
 export const Route = createFileRoute("/")({
-  head: () => homeSeo(),
+  head: ({ match }) => homeSeo(match.context.locale),
   component: Home,
   pendingComponent: HomeSkeleton,
 })
 
 /** Most surahs "Your most-read surahs" shows (the pre-paint script counts up to the same). */
 const FREQUENT_LIMIT = prepaintConfig.frequentLimit
+
+/** Pages with a card of their own elsewhere on the home page, or only in the menu or footer. */
+const notInExplore = new Set<string>(["/writers", "/prayer-times", "/quran-data", "/listen"])
 
 function SectionHeading({
   id,
@@ -65,6 +70,7 @@ function SectionHeading({
  * as there will be cards (counted before the first paint, see src/lib/prepaint.ts), or none.
  */
 function FrequentSurahs() {
+  const { t } = useI18n()
   const frequent = useFrequentSurahs(FREQUENT_LIMIT)
   if (frequent?.length === 0) return null
   return (
@@ -75,9 +81,12 @@ function FrequentSurahs() {
     >
       <SectionHeading
         id="frequent-heading"
-        title="Your most-read surahs"
-        description="The surahs you read on the most days, from your history in this browser."
-        more={{ label: "Your history", link: { to: "/history" } }}
+        title={t("Your most-read surahs", "আপনার সবচেয়ে বেশি পড়া সূরা")}
+        description={t(
+          "The surahs you read on the most days, from your history in this browser.",
+          "যে সূরাগুলো আপনি সবচেয়ে বেশি দিন পড়েছেন, এই ব্রাউজারে রাখা ইতিহাস থেকে।"
+        )}
+        more={{ label: t("Your history", "আপনার ইতিহাস"), link: { to: "/history" } }}
       />
       <ul
         className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3"
@@ -103,6 +112,7 @@ function FrequentSurahs() {
 }
 
 function Home() {
+  const { t } = useI18n()
   return (
     <>
       <section className="relative overflow-hidden border-b border-border/60">
@@ -112,23 +122,28 @@ function Home() {
             {site.nameBn}
           </p>
           <h1 className="mt-4 max-w-3xl font-heading text-3xl font-semibold tracking-tight text-balance md:text-5xl">
-            Read the Quran in Arabic and Bangla, with recitation
+            {t(
+              "Read the Quran in Arabic and Bangla, with recitation",
+              "আরবি ও বাংলায় কুরআন পড়ুন, তিলাওয়াতসহ"
+            )}
           </h1>
           <p className="mt-4 max-w-2xl text-pretty text-muted-foreground md:text-lg">
-            All 114 surahs with Bangla translation and verse-by-verse audio, a search across 40+
-            languages, and Bangla articles grounded in the Quran and hadith.
+            {t(
+              "All 114 surahs with Bangla translation and verse-by-verse audio, a search across 40+ languages, and Bangla articles grounded in the Quran and hadith.",
+              "বাংলা অনুবাদ ও প্রতিটি আয়াতের অডিওসহ ১১৪টি সূরা, ৪০টির বেশি ভাষায় খোঁজার সুবিধা, আর কুরআন ও হাদিসের আলোকে বাংলা প্রবন্ধ।"
+            )}
           </p>
           <div className="mt-8 flex flex-wrap justify-center gap-3">
             <Button size="lg" asChild>
               <Link to="/surah">
                 <BookOpen />
-                Browse surahs
+                {t("Browse surahs", "সূরাগুলো দেখুন")}
               </Link>
             </Button>
             <Button size="lg" variant="outline" asChild>
               <Link to="/search">
                 <Search />
-                Search the Quran
+                {t("Search the Quran", "কুরআনে খুঁজুন")}
               </Link>
             </Button>
           </div>
@@ -148,14 +163,17 @@ function Home() {
         <section aria-labelledby="explore-heading">
           <SectionHeading
             id="explore-heading"
-            title="Explore"
-            description="Everything on ILMIYAH, one click away. Press Ctrl+K anywhere to jump."
+            title={t("Explore", "ঘুরে দেখুন")}
+            description={t(
+              "Everything on ILMIYAH, one click away. Press Ctrl+K anywhere to jump.",
+              "ইলমিয়াহর সবকিছু এক ক্লিকে। যেকোনো জায়গা থেকে Ctrl+K চেপেও যেতে পারেন।"
+            )}
           />
           {/* Bento: Surahs as the large tile, the other four as a 2×2 block beside it. Prayer
-              times has its own card above. */}
+              times has its own card above, Quran in numbers its own strip below. */}
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {appPages
-              .filter((page) => page.path !== "/writers" && page.path !== "/prayer-times")
+              .filter((page) => !notInExplore.has(page.path))
               .map((page, index) =>
                 index === 0 ? (
                   <PageCard
@@ -169,6 +187,7 @@ function Home() {
                 )
               )}
           </div>
+          <QuranNumbersCard className="mt-4" />
         </section>
 
         <FrequentSurahs />
@@ -176,9 +195,12 @@ function Home() {
         <section aria-labelledby="popular-heading">
           <SectionHeading
             id="popular-heading"
-            title="Popular surahs"
-            description="Surahs many people read every day and every Friday."
-            more={{ label: "All 114 surahs", link: pageByPath.surahs.link }}
+            title={t("Popular surahs", "জনপ্রিয় সূরা")}
+            description={t(
+              "Surahs many people read every day and every Friday.",
+              "যে সূরাগুলো অনেকে প্রতিদিন ও প্রতি শুক্রবার পড়েন।"
+            )}
+            more={{ label: t("All 114 surahs", "১১৪টি সূরা"), link: pageByPath.surahs.link }}
           />
           <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {POPULAR_SURAHS.slice(1).map((n) => {
@@ -195,9 +217,12 @@ function Home() {
         <section aria-labelledby="articles-heading">
           <SectionHeading
             id="articles-heading"
-            title="Latest articles"
-            description="Bangla articles from Nusus, Monthly At-Tahreek and more."
-            more={{ label: "All articles", link: pageByPath.blog.link }}
+            title={t("Latest articles", "সাম্প্রতিক প্রবন্ধ")}
+            description={t(
+              "Bangla articles from Nusus, Monthly At-Tahreek and more.",
+              "নুসুস, মাসিক আত-তাহরীক ও অন্যান্য উৎস থেকে বাংলা প্রবন্ধ।"
+            )}
+            more={{ label: t("All articles", "সব প্রবন্ধ"), link: pageByPath.blog.link }}
           />
           <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {postPages.slice(0, 3).map((page) => (

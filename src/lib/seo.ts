@@ -1,4 +1,5 @@
 import { getWriter } from "@/content/writers"
+import { i18n, type Locale, localizePath } from "@/lib/locale"
 import {
   type AppPage,
   appPages,
@@ -11,6 +12,7 @@ import {
   type SurahPage,
   surahPages,
 } from "@/lib/pages"
+import { localizePage } from "@/lib/pages-bn"
 import { site } from "@/lib/site"
 
 /** Size of every generated Open Graph image (see scripts/generate-og-images.tsx). */
@@ -20,8 +22,15 @@ interface SeoInput {
   /** Full document title. */
   title: string
   description: string
-  /** Absolute path of the page, used for the canonical URL. */
+  /** Path of the page without a language prefix, used for the canonical URL. */
   path: string
+  /** Language version being described. */
+  lang: Locale
+  /**
+   * Whether the page exists as an English and a Bangla version. Articles don't: they are the
+   * same Bangla text under both, so /blog/… is the canonical one.
+   */
+  translated?: boolean
   /** Public path of the page's Open Graph image. */
   image: string
   imageAlt: string
@@ -39,10 +48,20 @@ export function seo({
   image,
   imageAlt,
   type = "website",
-  locale = site.locale,
+  lang,
+  translated = true,
+  locale = lang === "bn" ? site.localeBn : site.locale,
 }: SeoInput) {
-  const url = absoluteUrl(path)
+  const url = absoluteUrl(translated ? localizePath(path, lang) : path)
   const imageUrl = absoluteUrl(image)
+  // Each version names both; the default (Bangla) is the one for every other language.
+  const alternates = translated
+    ? [
+        { rel: "alternate", hrefLang: "en", href: absoluteUrl(localizePath(path, "en")) },
+        { rel: "alternate", hrefLang: "bn", href: absoluteUrl(path) },
+        { rel: "alternate", hrefLang: "x-default", href: absoluteUrl(path) },
+      ]
+    : []
 
   return {
     meta: [
@@ -65,7 +84,7 @@ export function seo({
       { name: "twitter:image", content: imageUrl },
       { name: "twitter:image:alt", content: imageAlt },
     ],
-    links: [{ rel: "canonical", href: url }],
+    links: [{ rel: "canonical", href: url }, ...alternates],
   }
 }
 
@@ -117,14 +136,16 @@ const quranNode = {
   url: absoluteUrl("/surah"),
 }
 
-const breadcrumbs = (trail: readonly { name: string; path: string }[]) => ({
+const breadcrumbs = (locale: Locale, trail: readonly { name: string; path: string }[]) => ({
   "@type": "BreadcrumbList",
-  itemListElement: [{ name: "Home", path: "/" }, ...trail].map((crumb, index) => ({
-    "@type": "ListItem",
-    position: index + 1,
-    name: crumb.name,
-    item: absoluteUrl(crumb.path),
-  })),
+  itemListElement: [{ name: i18n(locale).t("Home", "হোম"), path: "/" }, ...trail].map(
+    (crumb, index) => ({
+      "@type": "ListItem",
+      position: index + 1,
+      name: crumb.name,
+      item: absoluteUrl(localizePath(crumb.path, locale)),
+    })
+  ),
 })
 
 const faqPage = (faqs: AppPage["faqs"]) => ({
@@ -136,23 +157,24 @@ const faqPage = (faqs: AppPage["faqs"]) => ({
   })),
 })
 
-const itemList = (name: string, items: readonly Page[]) => ({
+const itemList = (name: string, items: readonly Page[], locale: Locale) => ({
   "@type": "ItemList",
   name,
   numberOfItems: items.length,
   itemListElement: items.map((item, index) => ({
     "@type": "ListItem",
     position: index + 1,
-    name: item.title,
-    url: absoluteUrl(item.path),
+    name: localizePage(item, locale).title,
+    // Articles have one address in both languages.
+    url: absoluteUrl(item.kind === "post" ? item.path : localizePath(item.path, locale)),
   })),
 })
 
-const pageTitle = (page: Page) => `${page.seoTitle} | ${site.name}`
-
-function pageHead(page: Page, extra: Partial<SeoInput> = {}) {
+/** `page` is already in the language `lang`. */
+function pageHead(page: Page, lang: Locale, extra: Partial<SeoInput> = {}) {
   return seo({
-    title: pageTitle(page),
+    title: `${page.seoTitle} | ${i18n(lang).t(site.name, site.nameBn)}`,
+    lang,
     description: page.metaDescription,
     path: page.path,
     image: ogImagePath(pageSlug(page)),
@@ -162,30 +184,39 @@ function pageHead(page: Page, extra: Partial<SeoInput> = {}) {
 }
 
 /** Head tags and structured data (WebSite, author, main sections) for the home page. */
-export function homeSeo() {
+export function homeSeo(locale: Locale) {
+  const { t } = i18n(locale)
   return {
     ...seo({
-      title: site.homeTitle,
-      description: site.description,
+      title: t(site.homeTitle, site.homeTitleBn),
+      description: t(site.description, site.descriptionBn),
       path: "/",
+      lang: locale,
       image: ogImagePath("home"),
       imageAlt: `${site.name}: ${site.tagline}`,
     }),
-    scripts: [jsonLd([websiteNode, authorNode, itemList(`${site.name} sections`, [...appPages])])],
+    scripts: [
+      jsonLd([
+        websiteNode,
+        authorNode,
+        itemList(t(`${site.name} sections`, "ইলমিয়াহর পাতাগুলো"), [...appPages], locale),
+      ]),
+    ],
   }
 }
 
-function surahSeo(page: SurahPage) {
-  const url = absoluteUrl(page.path)
+function surahSeo(page: SurahPage, locale: Locale) {
+  const { t } = i18n(locale)
+  const url = absoluteUrl(localizePath(page.path, locale))
   const { surah } = page
   return {
-    ...pageHead(page),
+    ...pageHead(page, locale),
     scripts: [
       jsonLd([
         {
           "@type": "Chapter",
           "@id": `${url}#chapter`,
-          name: `Surah ${surah.name}`,
+          name: t(`Surah ${surah.name}`, page.title),
           alternateName: [surah.arabic, surah.altName, surah.meaning, surah.meaningBn],
           headline: page.title,
           description: page.metaDescription,
@@ -197,8 +228,8 @@ function surahSeo(page: SurahPage) {
           isAccessibleForFree: true,
           publisher: { "@id": ids.author },
         },
-        breadcrumbs([
-          { name: "Surahs", path: "/surah" },
+        breadcrumbs(locale, [
+          { name: t("Surahs", "সূরা"), path: "/surah" },
           { name: page.title, path: page.path },
         ]),
         faqPage(page.faqs),
@@ -210,11 +241,14 @@ function surahSeo(page: SurahPage) {
   }
 }
 
-function duaSeo(page: DuaPage) {
-  const url = absoluteUrl(page.path)
-  const surahUrl = absoluteUrl(surahPages[page.surah.number - 1]?.path ?? "/surah")
+function duaSeo(page: DuaPage, locale: Locale) {
+  const { t, surahName } = i18n(locale)
+  const url = absoluteUrl(localizePath(page.path, locale))
+  const surahUrl = absoluteUrl(
+    localizePath(surahPages[page.surah.number - 1]?.path ?? "/surah", locale)
+  )
   return {
-    ...pageHead(page),
+    ...pageHead(page, locale),
     scripts: [
       jsonLd([
         {
@@ -231,15 +265,15 @@ function duaSeo(page: DuaPage) {
           isPartOf: { "@id": ids.website },
           about: {
             "@type": "Chapter",
-            name: `Surah ${page.surah.name}`,
+            name: t(`Surah ${page.surah.name}`, `সূরা ${surahName(page.surah)}`),
             url: surahUrl,
             position: page.surah.number,
             isPartOf: { "@id": ids.quran },
           },
           publisher: { "@id": ids.author },
         },
-        breadcrumbs([
-          { name: "Duas", path: "/duas" },
+        breadcrumbs(locale, [
+          { name: t("Duas", "দোয়া"), path: "/duas" },
           { name: page.title, path: page.path },
         ]),
         faqPage(page.faqs),
@@ -251,10 +285,10 @@ function duaSeo(page: DuaPage) {
   }
 }
 
-function appSeo(page: AppPage) {
-  const url = absoluteUrl(page.path)
+function appSeo(page: AppPage, locale: Locale) {
+  const url = absoluteUrl(localizePath(page.path, locale))
   return {
-    ...pageHead(page),
+    ...pageHead(page, locale),
     scripts: [
       jsonLd([
         {
@@ -273,7 +307,7 @@ function appSeo(page: AppPage) {
           author: { "@id": ids.author },
           isPartOf: { "@id": ids.website },
         },
-        breadcrumbs([{ name: page.title, path: page.path }]),
+        breadcrumbs(locale, [{ name: page.title, path: page.path }]),
         faqPage(page.faqs),
         websiteNode,
         authorNode,
@@ -285,7 +319,8 @@ function appSeo(page: AppPage) {
 function postSeo(page: PostPage) {
   const url = absoluteUrl(page.path)
   const writer = getWriter(page.post.writer)
-  const head = pageHead(page, { type: "article", locale: "bn_BD" })
+  // One Bangla text under both languages: always described as /blog/….
+  const head = pageHead(page, "bn", { type: "article", translated: false })
   const series = page.post.series
   return {
     ...head,
@@ -318,8 +353,8 @@ function postSeo(page: PostPage) {
             : { "@id": ids.website },
           ...(series && { position: series.part }),
         },
-        breadcrumbs([
-          { name: "Articles", path: "/blog" },
+        breadcrumbs("bn", [
+          { name: "প্রবন্ধ", path: "/blog" },
           { name: page.post.shortTitle, path: page.path },
         ]),
         websiteNode,
@@ -330,10 +365,11 @@ function postSeo(page: PostPage) {
 }
 
 /** Index pages (surah list, articles, writers): CollectionPage with the list it shows. */
-export function indexSeo(page: IndexPage, items: readonly Page[]) {
-  const url = absoluteUrl(page.path)
+export function indexSeo(index: IndexPage, items: readonly Page[], locale: Locale) {
+  const page = localizePage(index, locale)
+  const url = absoluteUrl(localizePath(page.path, locale))
   return {
-    ...pageHead(page),
+    ...pageHead(page, locale),
     scripts: [
       jsonLd([
         {
@@ -343,9 +379,9 @@ export function indexSeo(page: IndexPage, items: readonly Page[]) {
           description: page.metaDescription,
           url,
           isPartOf: { "@id": ids.website },
-          ...(items.length > 0 && { mainEntity: itemList(page.title, items) }),
+          ...(items.length > 0 && { mainEntity: itemList(page.title, items, locale) }),
         },
-        breadcrumbs([{ name: page.title, path: page.path }]),
+        breadcrumbs(locale, [{ name: page.title, path: page.path }]),
         websiteNode,
         authorNode,
       ]),
@@ -354,15 +390,15 @@ export function indexSeo(page: IndexPage, items: readonly Page[]) {
 }
 
 /** Head tags and structured data for any page in the registry. */
-export function pageSeo(page: Exclude<Page, IndexPage>) {
+export function pageSeo(page: Exclude<Page, IndexPage>, locale: Locale) {
   switch (page.kind) {
     case "surah":
-      return surahSeo(page)
+      return surahSeo(localizePage(page, locale), locale)
     case "post":
       return postSeo(page)
     case "app":
-      return appSeo(page)
+      return appSeo(localizePage(page, locale), locale)
     case "dua":
-      return duaSeo(page)
+      return duaSeo(localizePage(page, locale), locale)
   }
 }

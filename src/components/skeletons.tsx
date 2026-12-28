@@ -1,4 +1,5 @@
 import type { ReactNode } from "react"
+import { useI18n } from "@/components/locale-provider"
 import { factClass, panelClass } from "@/components/page-card"
 import { Skeleton, SkeletonText } from "@/components/ui/skeleton"
 import { cn } from "@/lib/utils"
@@ -278,7 +279,7 @@ export function PrayerDashboardSkeleton() {
 
 interface PageFrameSkeletonProps {
   /** What is loading, for screen readers. */
-  label: string
+  label: [en: string, bn: string]
   width?: "default" | "reading"
   /** Ancestors in the breadcrumb between Home and the page. */
   trail?: number
@@ -304,6 +305,7 @@ function PageFrameSkeleton({
   actions,
   children,
 }: PageFrameSkeletonProps) {
+  const { t } = useI18n()
   return (
     <div
       role="status"
@@ -313,7 +315,7 @@ function PageFrameSkeleton({
         width === "reading" ? "max-w-4xl" : "max-w-6xl"
       )}
     >
-      <span className="sr-only">{label}</span>
+      <span className="sr-only">{t(...label)}</span>
       <div className="flex items-center gap-2">
         <Skeleton className="h-3.5 w-10" />
         {keys(trail).map((key) => (
@@ -348,7 +350,7 @@ function PageFrameSkeleton({
 /** Any page without a skeleton of its own: the page frame and three panels. */
 export function PageSkeleton() {
   return (
-    <PageFrameSkeleton label="Loading the page…" description={2}>
+    <PageFrameSkeleton label={["Loading the page…", "পাতা আসছে…"]} description={2}>
       <div className="space-y-4">
         {["w-full", "w-11/12", "w-4/5"].map((width) => (
           <div key={width} className={cn(panelClass, "space-y-3")}>
@@ -366,9 +368,10 @@ export function PageSkeleton() {
 
 /** Home: the hero, next prayer and dua of the day, Explore, popular surahs, articles. */
 export function HomeSkeleton() {
+  const { t } = useI18n()
   return (
     <div role="status" aria-busy="true">
-      <span className="sr-only">Loading the home page…</span>
+      <span className="sr-only">{t("Loading the home page…", "হোম পাতা আসছে…")}</span>
       <div className="border-b border-border/60">
         <div className="mx-auto flex max-w-6xl flex-col items-center px-4 pt-16 pb-14 sm:px-6 md:pt-24 md:pb-20">
           <Skeleton className="h-14 w-56 md:h-20 md:w-80" />
@@ -452,7 +455,7 @@ export function HomeSkeleton() {
 /** The surah list: filter box, Meccan/Medinan switch and count, then the cards. */
 export function SurahListSkeleton() {
   return (
-    <PageFrameSkeleton label="Loading the surahs…">
+    <PageFrameSkeleton label={["Loading the surahs…", "সূরাগুলো আসছে…"]}>
       <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center">
         <Skeleton className="h-10 w-full rounded-lg sm:max-w-sm" />
         <Skeleton className="h-9 w-56 rounded-lg" />
@@ -466,7 +469,13 @@ export function SurahListSkeleton() {
 /** A surah: its header, the Bismillah, then ayahs. */
 export function SurahSkeleton() {
   return (
-    <PageFrameSkeleton label="Loading the surah…" width="reading" trail={1} facts actions="reading">
+    <PageFrameSkeleton
+      label={["Loading the surah…", "সূরা আসছে…"]}
+      width="reading"
+      trail={1}
+      facts
+      actions="reading"
+    >
       <Skeleton className="mx-auto mb-6 h-10 w-72 max-w-full" />
       <AyahListSkeleton count={4} />
     </PageFrameSkeleton>
@@ -476,7 +485,7 @@ export function SurahSkeleton() {
 /** Find an Ayah: the surah, ayah and reference fields, then the ayah. */
 export function AyahPageSkeleton() {
   return (
-    <PageFrameSkeleton label="Loading the ayah…" width="reading">
+    <PageFrameSkeleton label={["Loading the ayah…", "আয়াত আসছে…"]} width="reading">
       <div className={cn(panelClass, "grid grid-cols-1 gap-4 sm:grid-cols-2")}>
         {keys(2).map((key) => (
           <div key={key} className="space-y-2">
@@ -507,7 +516,7 @@ export function AyahPageSkeleton() {
 /** Search: the query box and edition picker, then results grouped by surah. */
 export function SearchSkeleton() {
   return (
-    <PageFrameSkeleton label="Loading the search…" width="reading">
+    <PageFrameSkeleton label={["Loading the search…", "খোঁজার পাতা আসছে…"]} width="reading">
       <div className="grid grid-cols-1 gap-4 rounded-2xl bg-card p-4 ring-1 ring-foreground/10 sm:grid-cols-[1fr_1.4fr] sm:p-6">
         {["w-20", "w-28"].map((width) => (
           <div key={width} className="space-y-2">
@@ -552,7 +561,7 @@ export function SearchResultsSkeleton() {
 /** The dua list: theme chips, then the duas of each theme. */
 export function DuaListSkeleton() {
   return (
-    <PageFrameSkeleton label="Loading the duas…">
+    <PageFrameSkeleton label={["Loading the duas…", "দোয়াগুলো আসছে…"]}>
       <div className="flex flex-wrap gap-2">
         {["w-12", "w-28", "w-24", "w-32", "w-20", "w-36", "w-16"].map((width) => (
           <Skeleton key={width} className={cn("h-8 rounded-full", width)} />
@@ -573,7 +582,13 @@ export function DuaListSkeleton() {
 /** A dua: laid out like a surah page, with its ayahs and the link to the surah. */
 export function DuaSkeleton() {
   return (
-    <PageFrameSkeleton label="Loading the dua…" width="reading" trail={1} facts actions="reading">
+    <PageFrameSkeleton
+      label={["Loading the dua…", "দোয়া আসছে…"]}
+      width="reading"
+      trail={1}
+      facts
+      actions="reading"
+    >
       <AyahListSkeleton count={2} />
       <div className="mt-6 flex justify-end border-t border-border/50 pt-4">
         <Skeleton className="h-4 w-56" />
@@ -585,7 +600,7 @@ export function DuaSkeleton() {
 /** The article list: the series, then more articles. */
 export function BlogListSkeleton() {
   return (
-    <PageFrameSkeleton label="Loading the articles…">
+    <PageFrameSkeleton label={["Loading the articles…", "প্রবন্ধগুলো আসছে…"]}>
       <div className="space-y-14">
         <section>
           <Skeleton className="mb-2 h-7 w-56" />
@@ -613,7 +628,7 @@ export function ArticleSkeleton() {
   )
   return (
     <PageFrameSkeleton
-      label="Loading the article…"
+      label={["Loading the article…", "প্রবন্ধ আসছে…"]}
       width="reading"
       trail={1}
       media={false}
@@ -635,9 +650,30 @@ export function ArticleSkeleton() {
 }
 
 /** Writers: an intro line, then a panel per writer with links and articles. */
+export function ListenSkeleton() {
+  return (
+    <PageFrameSkeleton label={["Loading the recitations…", "তিলাওয়াতগুলো আসছে…"]}>
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        {keys(2).map((key) => (
+          <div key={key} className={cn(panelClass, "p-0")}>
+            <Skeleton className="aspect-video w-full rounded-none" />
+            <div className="flex items-center justify-between px-4 pt-3">
+              <Skeleton className="h-11 w-32 rounded-full" />
+              <Skeleton className="h-3 w-24" />
+            </div>
+            <div className="p-4">
+              <Skeleton className="h-5 w-4/5" />
+            </div>
+          </div>
+        ))}
+      </div>
+    </PageFrameSkeleton>
+  )
+}
+
 export function WritersSkeleton() {
   return (
-    <PageFrameSkeleton label="Loading the writers…" width="reading">
+    <PageFrameSkeleton label={["Loading the writers…", "লেখকদের তথ্য আসছে…"]} width="reading">
       <Skeleton className="mb-8 h-4 w-80 max-w-full" />
       <div className="space-y-6">
         {keys(3).map((key) => (
@@ -660,7 +696,11 @@ export function WritersSkeleton() {
 /** Your reading: the history dashboard, with the Clear history button. */
 export function HistorySkeleton() {
   return (
-    <PageFrameSkeleton label="Loading your reading…" description={2} actions="button">
+    <PageFrameSkeleton
+      label={["Loading your reading…", "আপনার পাঠের তথ্য আসছে…"]}
+      description={2}
+      actions="button"
+    >
       <ReadingDashboardSkeleton />
     </PageFrameSkeleton>
   )
@@ -669,8 +709,40 @@ export function HistorySkeleton() {
 /** Prayer times: the dashboard. */
 export function PrayerTimesSkeleton() {
   return (
-    <PageFrameSkeleton label="Loading prayer times…">
+    <PageFrameSkeleton label={["Loading prayer times…", "নামাজের সময় আসছে…"]}>
       <PrayerDashboardSkeleton />
+    </PageFrameSkeleton>
+  )
+}
+
+/** Quran in numbers: the tiles, the surah chart and the two charts under it. */
+export function QuranDataSkeleton() {
+  return (
+    <PageFrameSkeleton label={["Loading the charts…", "চার্টগুলো আসছে…"]} description={2}>
+      <div className="space-y-4">
+        <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6">
+          {keys(6).map((key) => (
+            <div key={key} className={cn(panelClass, "space-y-2.5 p-4")}>
+              <Skeleton className="h-3 w-16" />
+              <Skeleton className="h-7 w-20" />
+              <Skeleton className="h-3 w-24 max-w-full" />
+            </div>
+          ))}
+        </div>
+        <div className={cn(panelClass, "space-y-5 sm:p-6")}>
+          <Skeleton className="h-6 w-56 max-w-full" />
+          <Skeleton className="h-8 w-80 max-w-full rounded-lg" />
+          <Skeleton className="h-64 w-full" />
+        </div>
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+          {keys(2).map((key) => (
+            <div key={key} className={cn(panelClass, "space-y-5 sm:p-6")}>
+              <Skeleton className="h-6 w-44" />
+              <Skeleton className="h-56 w-full" />
+            </div>
+          ))}
+        </div>
+      </div>
     </PageFrameSkeleton>
   )
 }

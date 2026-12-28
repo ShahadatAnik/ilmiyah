@@ -16,12 +16,16 @@ export interface Method {
   id: MethodId
   label: string
   description: string
+  labelBn: string
+  descriptionBn: string
 }
 
 const KARACHI: Method = {
   id: "Karachi",
   label: "University of Islamic Sciences, Karachi",
   description: "Fajr 18°, Isha 18°. Bangladesh, Pakistan, India",
+  labelBn: "ইসলামিক সায়েন্সেস বিশ্ববিদ্যালয়, করাচি",
+  descriptionBn: "ফজর ১৮°, এশা ১৮°। বাংলাদেশ, পাকিস্তান, ভারত",
 }
 
 export const METHODS: readonly Method[] = [
@@ -30,48 +34,99 @@ export const METHODS: readonly Method[] = [
     id: "MuslimWorldLeague",
     label: "Muslim World League",
     description: "Fajr 18°, Isha 17°. Europe, the Far East",
+    labelBn: "মুসলিম ওয়ার্ল্ড লীগ",
+    descriptionBn: "ফজর ১৮°, এশা ১৭°। ইউরোপ, দূরপ্রাচ্য",
   },
   {
     id: "UmmAlQura",
     label: "Umm al-Qura, Makkah",
     description: "Fajr 18.5°, Isha 90 minutes after Maghrib. Saudi Arabia",
+    labelBn: "উম্মুল কুরা, মক্কা",
+    descriptionBn: "ফজর ১৮.৫°, এশা মাগরিবের ৯০ মিনিট পর। সৌদি আরব",
   },
   {
     id: "Egyptian",
     label: "Egyptian General Authority of Survey",
     description: "Fajr 19.5°, Isha 17.5°. Africa, Syria, Lebanon",
+    labelBn: "মিশরীয় জরিপ কর্তৃপক্ষ",
+    descriptionBn: "ফজর ১৯.৫°, এশা ১৭.৫°। আফ্রিকা, সিরিয়া, লেবানন",
   },
   {
     id: "NorthAmerica",
     label: "Islamic Society of North America",
     description: "Fajr 15°, Isha 15°. USA and Canada",
+    labelBn: "ইসলামিক সোসাইটি অব নর্থ আমেরিকা",
+    descriptionBn: "ফজর ১৫°, এশা ১৫°। যুক্তরাষ্ট্র ও কানাডা",
   },
   {
     id: "MoonsightingCommittee",
     label: "Moonsighting Committee",
     description: "Fajr 18°, Isha 18°, adjusted by season. North America, UK",
+    labelBn: "মুনসাইটিং কমিটি",
+    descriptionBn: "ফজর ১৮°, এশা ১৮°, ঋতু অনুযায়ী সমন্বয়। উত্তর আমেরিকা, যুক্তরাজ্য",
   },
-  { id: "Dubai", label: "Dubai", description: "Fajr 18.2°, Isha 18.2°. United Arab Emirates" },
-  { id: "Kuwait", label: "Kuwait", description: "Fajr 18°, Isha 17.5°" },
-  { id: "Qatar", label: "Qatar", description: "Fajr 18°, Isha 90 minutes after Maghrib" },
+  {
+    id: "Dubai",
+    label: "Dubai",
+    description: "Fajr 18.2°, Isha 18.2°. United Arab Emirates",
+    labelBn: "দুবাই",
+    descriptionBn: "ফজর ১৮.২°, এশা ১৮.২°। সংযুক্ত আরব আমিরাত",
+  },
+  {
+    id: "Kuwait",
+    label: "Kuwait",
+    description: "Fajr 18°, Isha 17.5°",
+    labelBn: "কুয়েত",
+    descriptionBn: "ফজর ১৮°, এশা ১৭.৫°",
+  },
+  {
+    id: "Qatar",
+    label: "Qatar",
+    description: "Fajr 18°, Isha 90 minutes after Maghrib",
+    labelBn: "কাতার",
+    descriptionBn: "ফজর ১৮°, এশা মাগরিবের ৯০ মিনিট পর",
+  },
   {
     id: "Singapore",
     label: "Singapore",
     description: "Fajr 20°, Isha 18°. Singapore, Malaysia, Indonesia",
+    labelBn: "সিঙ্গাপুর",
+    descriptionBn: "ফজর ২০°, এশা ১৮°। সিঙ্গাপুর, মালয়েশিয়া, ইন্দোনেশিয়া",
   },
-  { id: "Turkey", label: "Diyanet, Turkey", description: "Fajr 18°, Isha 17°" },
+  {
+    id: "Turkey",
+    label: "Diyanet, Turkey",
+    description: "Fajr 18°, Isha 17°",
+    labelBn: "দিয়ানেত, তুরস্ক",
+    descriptionBn: "ফজর ১৮°, এশা ১৭°",
+  },
   {
     id: "Tehran",
     label: "Institute of Geophysics, Tehran",
     description: "Fajr 17.7°, Isha 14°, Maghrib 4.5°",
+    labelBn: "ভূপদার্থবিদ্যা ইনস্টিটিউট, তেহরান",
+    descriptionBn: "ফজর ১৭.৭°, এশা ১৪°, মাগরিব ৪.৫°",
   },
 ]
 
 export type AsrMadhab = "hanafi" | "shafi"
 
-export const ASR_LABELS: Record<AsrMadhab, { label: string; description: string }> = {
-  hanafi: { label: "Hanafi", description: "Shadow twice an object's length" },
-  shafi: { label: "Shafi'i", description: "Shadow equal to its length (Shafi'i, Maliki, Hanbali)" },
+export const ASR_LABELS: Record<
+  AsrMadhab,
+  { label: string; description: string; labelBn: string; descriptionBn: string }
+> = {
+  hanafi: {
+    label: "Hanafi",
+    description: "Shadow twice an object's length",
+    labelBn: "হানাফি",
+    descriptionBn: "ছায়া বস্তুর দ্বিগুণ হলে",
+  },
+  shafi: {
+    label: "Shafi'i",
+    description: "Shadow equal to its length (Shafi'i, Maliki, Hanbali)",
+    labelBn: "শাফেয়ি",
+    descriptionBn: "ছায়া বস্তুর সমান হলে (শাফেয়ি, মালেকি, হাম্বলি)",
+  },
 }
 
 export interface PrayerSettings {

@@ -2,6 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router"
 import { ArrowRight } from "lucide-react"
 import { useEffect, useId, useRef, useState } from "react"
 import { AyahItem } from "@/components/ayah-item"
+import { useI18n, useLocalizedPage } from "@/components/locale-provider"
 import { PageGuide } from "@/components/page-guide"
 import { IconTile, PageLayout } from "@/components/page-layout"
 import { useAudio, useReader } from "@/components/reader-provider"
@@ -30,18 +31,20 @@ import type { LastRead } from "@/lib/reader-settings"
 import { pageSeo } from "@/lib/seo"
 import { ayahId, getSurah, isAyahOf, parseAyahReference, surahs } from "@/lib/surahs"
 
-const page = pageByPath.ayah
+const registered = pageByPath.ayah
 /** Ayat al-Kursi: prerendered, and shown until the visitor picks another ayah. */
 const DEFAULT: LastRead = { surah: 2, ayah: 255 }
 
 export const Route = createFileRoute("/ayah")({
   loader: async () => ({ text: await loadSurahText(DEFAULT.surah) }),
-  head: () => pageSeo(page),
+  head: ({ match }) => pageSeo(registered, match.context.locale),
   component: AyahRoute,
   pendingComponent: AyahPageSkeleton,
 })
 
 function AyahRoute() {
+  const { t, n, surahName, surahMeaning, revelation, ayahs } = useI18n()
+  const page = useLocalizedPage(registered)
   const { text: defaultText } = Route.useLoaderData()
   const [selection, setSelection, selectionRestored] = usePersistedState<LastRead>(
     "ayah",
@@ -93,6 +96,8 @@ function AyahRoute() {
     Boolean(editions.texts[settings.translationEdition])
   )
   const parsed = reference.trim() ? parseAyahReference(reference) : null
+  const parsedSurah = parsed ? getSurah(parsed.surah) : undefined
+  const name = surah ? surahName(surah) : ""
   const placeholder = shownAyah.current
   if (ayah && arabic) shownAyah.current = { ar: arabic, bn: translation ?? ayah.bn }
   const current = audio.track?.surah === selection.surah ? audio.track.ayah : null
@@ -110,7 +115,7 @@ function AyahRoute() {
       <div className="grid grid-cols-1 gap-4 rounded-2xl bg-card p-4 ring-1 ring-foreground/10 sm:grid-cols-[2fr_1fr] sm:p-6">
         <div className="grid gap-1.5">
           <label htmlFor={ids.surah} className="text-sm font-medium">
-            Surah
+            {t("Surah", "সূরা")}
           </label>
           <Select
             value={String(selection.surah)}
@@ -119,13 +124,13 @@ function AyahRoute() {
             <SelectTrigger id={ids.surah} className="w-full">
               {/* The label is given, so the prerendered page shows it too. */}
               <SelectValue>
-                {surah ? `${surah.number}. ${surah.name} (${surah.meaning})` : null}
+                {surah ? `${n(surah.number)}. ${name} (${surahMeaning(surah)})` : null}
               </SelectValue>
             </SelectTrigger>
             <SelectContent>
               {surahs.map((s) => (
                 <SelectItem key={s.number} value={String(s.number)}>
-                  {s.number}. {s.name} ({s.meaning})
+                  {n(s.number)}. {surahName(s)} ({surahMeaning(s)})
                 </SelectItem>
               ))}
             </SelectContent>
@@ -133,19 +138,21 @@ function AyahRoute() {
         </div>
         <div className="grid gap-1.5">
           <label htmlFor={ids.ayah} className="text-sm font-medium">
-            Ayah
+            {t("Ayah", "আয়াত")}
           </label>
           <Select
             value={String(selection.ayah)}
             onValueChange={(value) => setSelection({ ...selection, ayah: Number(value) })}
           >
             <SelectTrigger id={ids.ayah} className="w-full">
-              <SelectValue>Ayah {selection.ayah}</SelectValue>
+              <SelectValue>
+                {t("Ayah", "আয়াত")} {n(selection.ayah)}
+              </SelectValue>
             </SelectTrigger>
             <SelectContent>
-              {Array.from({ length: surah?.ayahs ?? 0 }, (_, i) => i + 1).map((n) => (
-                <SelectItem key={n} value={String(n)}>
-                  Ayah {n}
+              {Array.from({ length: surah?.ayahs ?? 0 }, (_, i) => i + 1).map((number) => (
+                <SelectItem key={number} value={String(number)}>
+                  {t("Ayah", "আয়াত")} {n(number)}
                 </SelectItem>
               ))}
             </SelectContent>
@@ -162,14 +169,14 @@ function AyahRoute() {
           }}
         >
           <label htmlFor={ids.reference} className="text-sm font-medium">
-            Or type a reference
+            {t("Or type a reference", "অথবা নম্বর লিখুন")}
           </label>
           <div className="flex gap-2">
             <Input
               id={ids.reference}
               value={reference}
               onChange={(event) => setReference(event.target.value)}
-              placeholder="e.g. 2:255, 36:1 or ১৮:১০"
+              placeholder={t("e.g. 2:255, 36:1 or ১৮:১০", "যেমন ২:২৫৫, ৩৬:১ বা 18:10")}
               inputMode="text"
               autoComplete="off"
               aria-invalid={reference.trim() !== "" && !parsed}
@@ -177,7 +184,7 @@ function AyahRoute() {
               className="h-9"
             />
             <Button type="submit" disabled={!parsed}>
-              Go
+              {t("Go", "দেখুন")}
             </Button>
           </div>
           <p
@@ -186,10 +193,19 @@ function AyahRoute() {
             aria-live="polite"
           >
             {reference.trim() === ""
-              ? "Surah, then ayah, separated by a colon, a dot or a space."
-              : parsed
-                ? `${getSurah(parsed.surah)?.name}, ayah ${parsed.ayah}. Press Enter to show it.`
-                : "That isn't an ayah in the Quran. Check both numbers."}
+              ? t(
+                  "Surah, then ayah, separated by a colon, a dot or a space.",
+                  "আগে সূরা, তারপর আয়াত; মাঝে কোলন, ডট বা ফাঁকা জায়গা দিন।"
+                )
+              : parsed && parsedSurah
+                ? t(
+                    `${parsedSurah.name}, ayah ${parsed.ayah}. Press Enter to show it.`,
+                    `${surahName(parsedSurah)}, আয়াত ${n(parsed.ayah)}। দেখতে এন্টার চাপুন।`
+                  )
+                : t(
+                    "That isn't an ayah in the Quran. Check both numbers.",
+                    "কুরআনে এমন কোনো আয়াত নেই। দুটি নম্বরই মিলিয়ে দেখুন।"
+                  )}
           </p>
         </form>
       </div>
@@ -197,9 +213,11 @@ function AyahRoute() {
       <section aria-labelledby="ayah-heading" className="mt-8">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <h2 id="ayah-heading" className="text-xl font-semibold tracking-tight">
-            {surah?.name} · ayah {selection.ayah}
+            {name} · {t("ayah", "আয়াত")} {n(selection.ayah)}
             <span className="block text-sm font-normal text-muted-foreground">
-              {surah?.meaning} · {surah?.revelation} · {surah?.ayahs} ayahs
+              {surah
+                ? `${surahMeaning(surah)} · ${revelation(surah.revelation)} · ${ayahs(surah.ayahs)}`
+                : null}
             </span>
           </h2>
           <Button variant="outline" asChild>
@@ -208,7 +226,7 @@ function AyahRoute() {
               params={{ number: String(selection.surah) }}
               hash={ayahId(selection.ayah)}
             >
-              Read in context
+              {t("Read in context", "সূরায় পড়ুন")}
               <ArrowRight />
             </Link>
           </Button>
@@ -240,7 +258,7 @@ function AyahRoute() {
               active={current === selection.ayah}
               playing={current === selection.ayah && audio.playing}
               buffering={current === selection.ayah && audio.buffering}
-              onPlay={(n) => audio.play({ surah: selection.surah, ayah: n })}
+              onPlay={(number) => audio.play({ surah: selection.surah, ayah: number })}
               onToggle={audio.toggle}
               onTafsir={() => setTafsirOpen(true)}
               className="ring-0"
@@ -249,7 +267,7 @@ function AyahRoute() {
             // Another surah's text is loading: the ayah shown until now, as skeleton lines.
             <>
               <p className="sr-only" aria-live="polite">
-                Loading {surah?.name}…
+                {t(`Loading ${name}…`, `${name} আসছে…`)}
               </p>
               <AyahItem
                 surah={selection.surah}

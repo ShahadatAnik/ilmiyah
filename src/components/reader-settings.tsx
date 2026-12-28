@@ -1,6 +1,8 @@
 import { RotateCcw, Settings2 } from "lucide-react"
 import { useId, useMemo, useState } from "react"
 import { EditionPicker } from "@/components/edition-picker"
+import { LanguageField } from "@/components/language-switch"
+import { useI18n } from "@/components/locale-provider"
 import { Picker, type PickerGroup, PickerTile } from "@/components/picker"
 import { PrayerSettingsFields } from "@/components/prayer-settings"
 import { useReader } from "@/components/reader-provider"
@@ -63,15 +65,16 @@ const reciterGroups: PickerGroup[] = [
   },
 ]
 
-const sizeLabels: Record<ArabicSize, string> = {
-  sm: "Small",
-  md: "Medium",
-  lg: "Large",
-  xl: "Extra large",
+const sizeLabels: Record<ArabicSize, [en: string, bn: string]> = {
+  sm: ["Small", "ছোট"],
+  md: ["Medium", "মাঝারি"],
+  lg: ["Large", "বড়"],
+  xl: ["Extra large", "খুব বড়"],
 }
 
 /** Side panel with the reader preferences; every change applies immediately and is saved. */
 export function ReaderSettings() {
+  const { t } = useI18n()
   const [open, setOpen] = useState(false)
   const { settings, updateSettings } = useReader()
   // The editions list is only needed once the panel has been opened.
@@ -105,23 +108,32 @@ export function ReaderSettings() {
   return (
     <Sheet open={open} onOpenChange={setOpen}>
       <SheetTrigger asChild>
-        <Button variant="ghost" size="icon" aria-label="Reader settings" title="Reader settings">
+        <Button
+          variant="ghost"
+          size="icon"
+          aria-label={t("Reader settings", "পাঠ সেটিংস")}
+          title={t("Reader settings", "পাঠ সেটিংস")}
+        >
           <Settings2 />
         </Button>
       </SheetTrigger>
       <SheetContent>
         <SheetHeader>
-          <SheetTitle>Reader settings</SheetTitle>
+          <SheetTitle>{t("Reader settings", "পাঠ সেটিংস")}</SheetTitle>
           <SheetDescription>
-            Saved in this browser and used across the site: surahs, single ayahs, audio and prayer
-            times.
+            {t(
+              "Saved in this browser and used across the site: language, surahs, single ayahs, audio and prayer times.",
+              "এই ব্রাউজারে রাখা হয় এবং পুরো সাইটে কাজ করে: ভাষা, সূরা, আয়াত, অডিও ও নামাজের সময়।"
+            )}
           </SheetDescription>
         </SheetHeader>
 
         <SheetBody className="space-y-5">
+          <LanguageField />
+
           <div className="space-y-1.5">
             <label htmlFor={ids.arabic} className="text-sm font-medium">
-              Arabic script
+              {t("Arabic script", "আরবি লিপি")}
             </label>
             <Picker
               id={ids.arabic}
@@ -143,7 +155,7 @@ export function ReaderSettings() {
 
           <div className="space-y-1.5">
             <label htmlFor={ids.translation} className="text-sm font-medium">
-              Translation
+              {t("Translation", "অনুবাদ")}
             </label>
             <EditionPicker
               id={ids.translation}
@@ -160,14 +172,14 @@ export function ReaderSettings() {
             <p className="text-xs text-destructive" role="alert">
               {editions.error}.{" "}
               <button type="button" className="underline" onClick={editions.retry}>
-                Try again
+                {t("Try again", "আবার চেষ্টা করুন")}
               </button>
             </p>
           ) : null}
 
           <div className="flex items-center justify-between gap-4">
             <label htmlFor={ids.show} className="text-sm font-medium">
-              Show translation
+              {t("Show translation", "অনুবাদ দেখান")}
             </label>
             <Switch
               id={ids.show}
@@ -178,7 +190,7 @@ export function ReaderSettings() {
 
           <div className="space-y-1.5">
             <p id={ids.size} className="text-sm font-medium">
-              Arabic text size
+              {t("Arabic text size", "আরবি লেখার আকার")}
             </p>
             <ToggleGroup
               type="single"
@@ -194,8 +206,8 @@ export function ReaderSettings() {
                 <ToggleGroupItem
                   key={size}
                   value={size}
-                  aria-label={sizeLabels[size]}
-                  title={sizeLabels[size]}
+                  aria-label={t(...sizeLabels[size])}
+                  title={t(...sizeLabels[size])}
                   className="h-10 flex-1"
                 >
                   <span
@@ -213,22 +225,25 @@ export function ReaderSettings() {
 
           <div className="space-y-1.5">
             <label htmlFor={ids.reciter} className="text-sm font-medium">
-              Reciter
+              {t("Reciter", "ক্বারী")}
             </label>
             <Picker
               id={ids.reciter}
               value={reciter.id}
               groups={reciterGroups}
               defaultValue={DEFAULT_RECITER}
-              searchPlaceholder="Search reciters, in English or Arabic"
-              emptyText="No reciter by that name."
+              searchPlaceholder={t(
+                "Search reciters, in English or Arabic",
+                "ক্বারীর নাম খুঁজুন, ইংরেজি বা আরবিতে"
+              )}
+              emptyText={t("No reciter by that name.", "এই নামে কোনো ক্বারী নেই।")}
               onChange={(id) => updateSettings({ reciter: id })}
               current={{ tile: <ReciterTile reciter={reciter} />, label: reciter.name }}
             />
           </div>
 
           <div className="space-y-4 border-t border-border/60 pt-5">
-            <p className="text-sm font-semibold">Prayer times</p>
+            <p className="text-sm font-semibold">{t("Prayer times", "নামাজের সময়")}</p>
             <PrayerSettingsFields />
           </div>
         </SheetBody>
@@ -238,13 +253,14 @@ export function ReaderSettings() {
             variant="ghost"
             size="sm"
             className="w-full"
+            // The language stays: changing it loads another page.
             onClick={() => {
               updateSettings(defaultReaderSettings)
               updatePrayerSettings(defaultPrayerSettings)
             }}
           >
             <RotateCcw />
-            Reset to defaults
+            {t("Reset to defaults", "শুরুর অবস্থায় ফেরান")}
           </Button>
         </SheetFooter>
       </SheetContent>

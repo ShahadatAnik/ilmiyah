@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router"
 import { useState } from "react"
+import { useI18n, useLocalizedPage } from "@/components/locale-provider"
 import { DuaCard } from "@/components/page-card"
 import { PageGuide } from "@/components/page-guide"
 import { IconTile, PageLayout } from "@/components/page-layout"
@@ -9,16 +10,18 @@ import { type DuaCategoryId, duaCategories } from "@/content/duas"
 import { duaPages, pageByPath } from "@/lib/pages"
 import { indexSeo } from "@/lib/seo"
 
-const page = pageByPath.duas
+const registered = pageByPath.duas
 type Filter = DuaCategoryId | "all"
 
 export const Route = createFileRoute("/duas/")({
-  head: () => indexSeo(page, duaPages),
+  head: ({ match }) => indexSeo(registered, duaPages, match.context.locale),
   component: DuasIndex,
   pendingComponent: DuaListSkeleton,
 })
 
 function DuasIndex() {
+  const { locale, t } = useI18n()
+  const page = useLocalizedPage(registered)
   const [filter, setFilter] = useState<Filter>("all")
   const shown = duaCategories.filter((c) => filter === "all" || c.id === filter)
 
@@ -33,17 +36,17 @@ function DuasIndex() {
         type="single"
         variant="outline"
         size="sm"
-        aria-label="Show duas by theme"
+        aria-label={t("Show duas by theme", "বিষয় অনুযায়ী দোয়া দেখান")}
         value={filter}
         onValueChange={(value) => value && setFilter(value as Filter)}
         className="flex-wrap justify-start gap-2"
       >
         <ToggleGroupItem value="all" className="rounded-full px-3">
-          All
+          {t("All", "সব")}
         </ToggleGroupItem>
         {duaCategories.map((category) => (
           <ToggleGroupItem key={category.id} value={category.id} className="rounded-full px-3">
-            {category.title}
+            {t(category.title, category.titleBn)}
           </ToggleGroupItem>
         ))}
       </ToggleGroup>
@@ -57,10 +60,12 @@ function DuasIndex() {
                 id={`dua-${category.id}`}
                 className="mb-4 flex flex-wrap items-baseline gap-x-3 text-lg font-semibold tracking-tight"
               >
-                {category.title}
-                <span lang="bn" className="text-sm font-normal text-muted-foreground">
-                  {category.titleBn}
-                </span>
+                {t(category.title, category.titleBn)}
+                {locale === "en" ? (
+                  <span lang="bn" className="text-sm font-normal text-muted-foreground">
+                    {category.titleBn}
+                  </span>
+                ) : null}
               </h2>
               <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
                 {items.map((item) => (

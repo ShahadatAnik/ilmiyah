@@ -14,12 +14,44 @@ describe("seo", () => {
     title: "T",
     description: "D",
     path: "/surah/2",
+    lang: "bn",
     image: "/og/surah-2.png",
     imageAlt: "A",
   })
 
-  test("emits a canonical URL on the site host", () => {
-    expect(head.links).toEqual([{ rel: "canonical", href: `${site.url}/surah/2` }])
+  const alternates = [
+    { rel: "alternate", hrefLang: "en", href: `${site.url}/en/surah/2` },
+    { rel: "alternate", hrefLang: "bn", href: `${site.url}/surah/2` },
+    { rel: "alternate", hrefLang: "x-default", href: `${site.url}/surah/2` },
+  ]
+
+  test("emits a canonical URL on the site host and both language versions", () => {
+    expect(head.links).toEqual([{ rel: "canonical", href: `${site.url}/surah/2` }, ...alternates])
+  })
+
+  test("an English page is its own canonical and names the same versions", () => {
+    const english = seo({
+      title: "T",
+      description: "D",
+      path: "/surah/2",
+      lang: "en",
+      image: "/og/surah-2.png",
+      imageAlt: "A",
+    })
+    expect(english.links).toEqual([
+      { rel: "canonical", href: `${site.url}/en/surah/2` },
+      ...alternates,
+    ])
+    expect(meta(english, "og:locale")).toMatchObject({ content: "en_US" })
+    expect(meta(head, "og:locale")).toMatchObject({ content: "bn_BD" })
+  })
+
+  test("an article has one address in both languages", () => {
+    const post = postPages[0]
+    if (!post) throw new Error("missing")
+    const canonical = [{ rel: "canonical", href: `${site.url}${post.path}` }]
+    expect(pageSeo(post, "en").links).toEqual(canonical)
+    expect(pageSeo(post, "bn").links).toEqual(canonical)
   })
 
   test("emits absolute Open Graph and Twitter image URLs with dimensions", () => {
@@ -44,14 +76,14 @@ test("absoluteUrl", () => {
 
 describe("structured data", () => {
   test("home page has WebSite, Person and an ItemList of sections", () => {
-    const types = graphOf(homeSeo()).map((n) => n["@type"])
+    const types = graphOf(homeSeo("en")).map((n) => n["@type"])
     expect(types).toEqual(["WebSite", "Person", "ItemList"])
   })
 
   test("surah pages are Chapters of the Quran, with breadcrumbs and FAQ", () => {
     const page = surahPages[35]
     if (!page) throw new Error("missing")
-    const graph = graphOf(pageSeo(page))
+    const graph = graphOf(pageSeo(page, "en"))
     expect(graph.map((n) => n["@type"])).toEqual([
       "Chapter",
       "BreadcrumbList",
@@ -66,7 +98,7 @@ describe("structured data", () => {
   test("FAQ structured data matches the visible FAQ exactly", () => {
     for (const page of [...surahPages, ...appPages.filter((p) => p.kind === "app")]) {
       if (page.kind !== "surah" && page.kind !== "app") continue
-      const faq = graphOf(pageSeo(page)).find((n) => n["@type"] === "FAQPage") as {
+      const faq = graphOf(pageSeo(page, "en")).find((n) => n["@type"] === "FAQPage") as {
         mainEntity: { name: string; acceptedAnswer: { text: string } }[]
       }
       expect(faq.mainEntity.map((q) => [q.name, q.acceptedAnswer.text])).toEqual(
@@ -78,7 +110,7 @@ describe("structured data", () => {
   test("articles are Bangla Articles with a publish date and series position", () => {
     const page = postPages.find((p) => p.post.slug === "dua-for-prophet-part-3")
     if (!page) throw new Error("missing")
-    const head = pageSeo(page)
+    const head = pageSeo(page, "bn")
     const article = graphOf(head)[0]
     expect(article).toMatchObject({
       "@type": "Article",
@@ -93,7 +125,7 @@ describe("structured data", () => {
   test("breadcrumbs end at the page itself", () => {
     const page = surahPages[0]
     if (!page) throw new Error("missing")
-    const crumbs = graphOf(pageSeo(page)).find((n) => n["@type"] === "BreadcrumbList") as {
+    const crumbs = graphOf(pageSeo(page, "bn")).find((n) => n["@type"] === "BreadcrumbList") as {
       itemListElement: { item: string }[]
     }
     expect(crumbs.itemListElement.map((c) => c.item)).toEqual([
@@ -106,7 +138,7 @@ describe("structured data", () => {
   test("index pages list what they show", () => {
     const blog = appPages.find((p) => p.path === "/blog")
     if (blog?.kind !== "index") throw new Error("missing")
-    const graph = graphOf(indexSeo(blog, postPages))
+    const graph = graphOf(indexSeo(blog, postPages, "bn"))
     expect(graph[0]).toMatchObject({
       "@type": "CollectionPage",
       mainEntity: { numberOfItems: postPages.length },

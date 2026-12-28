@@ -1,5 +1,6 @@
 import { ExternalLink } from "lucide-react"
 import { useState } from "react"
+import { useI18n } from "@/components/locale-provider"
 import {
   Dialog,
   DialogContent,
@@ -45,7 +46,9 @@ export function TafsirDialog({ surah, ayah: requested, arabic, onClose }: Tafsir
   const [ayah, setAyah] = useState(requested)
   if (requested !== null && requested !== ayah) setAyah(requested)
   const tafsir = useTafsir(surah, ayah)
-  const name = getSurah(surah)?.name
+  const { locale, t, n, surahName } = useI18n()
+  const meta = getSurah(surah)
+  const name = meta ? surahName(meta) : ""
   const [translation, ...notes] = tafsir.status === "ready" ? tafsir.paragraphs : []
 
   return (
@@ -53,7 +56,7 @@ export function TafsirDialog({ surah, ayah: requested, arabic, onClose }: Tafsir
       <DialogContent className="flex max-h-[min(85dvh,52rem)] flex-col gap-0 overflow-hidden p-0 sm:max-w-2xl">
         <DialogHeader className="border-b p-4 pr-12">
           <DialogTitle>
-            Tafsir &amp; Shan-e-Nuzul · {name} {surah}:{ayah}
+            {t("Tafsir & Shan-e-Nuzul", "তাফসীর ও শানে নুযুল")} · {name} {n(`${surah}:${ayah}`)}
           </DialogTitle>
           <DialogDescription>
             <span lang="bn">{tafsirSource.nameBn}</span> · {tafsirSource.publisher}
@@ -69,8 +72,8 @@ export function TafsirDialog({ surah, ayah: requested, arabic, onClose }: Tafsir
 
           {tafsir.status === "loading" || tafsir.status === "idle" ? (
             <div aria-busy="true" className="space-y-4">
-              <span className="sr-only" lang="en">
-                Loading the tafsir…
+              <span className="sr-only" lang={locale}>
+                {t("Loading the tafsir…", "তাফসীর আসছে…")}
               </span>
               <div className="space-y-2 rounded-lg bg-muted/60 p-3">
                 <Skeleton className="h-4 w-full" />
@@ -90,10 +93,10 @@ export function TafsirDialog({ surah, ayah: requested, arabic, onClose }: Tafsir
           ) : null}
 
           {tafsir.status === "error" ? (
-            <p className="py-6 text-sm text-destructive" role="alert" lang="en">
-              Couldn't load the tafsir. {tafsir.error}.{" "}
+            <p className="py-6 text-sm text-destructive" role="alert" lang={locale}>
+              {t(`Couldn't load the tafsir. ${tafsir.error}.`, "তাফসীরটি আনা যায়নি।")}{" "}
               <button type="button" className="underline" onClick={tafsir.retry}>
-                Try again
+                {t("Try again", "আবার চেষ্টা করুন")}
               </button>
             </p>
           ) : null}
@@ -123,15 +126,15 @@ export function TafsirDialog({ surah, ayah: requested, arabic, onClose }: Tafsir
           ) : null}
 
           {tafsir.status === "ready" && !translation ? (
-            <p className="py-6 text-sm text-muted-foreground" lang="en">
-              This tafsir has no notes on this ayah.
+            <p className="py-6 text-sm text-muted-foreground" lang={locale}>
+              {t("This tafsir has no notes on this ayah.", "এই আয়াতের ওপর এই তাফসীরে কোনো টীকা নেই।")}
             </p>
           ) : null}
         </div>
 
         {ayah ? (
           <div className="border-t px-4 py-3 text-xs text-muted-foreground">
-            Source: {tafsirSource.name}, via{" "}
+            {t(`Source: ${tafsirSource.name}, via`, `সূত্র: ${tafsirSource.nameBn},`)}{" "}
             <a
               href={tafsirPageUrl(surah, ayah)}
               target="_blank"

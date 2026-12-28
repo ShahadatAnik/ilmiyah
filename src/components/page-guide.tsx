@@ -1,4 +1,5 @@
 import { ChevronDown } from "lucide-react"
+import { useI18n, useLocalizedPage } from "@/components/locale-provider"
 import { PageCard } from "@/components/page-card"
 import { type Page, relatedPages } from "@/lib/pages"
 
@@ -7,8 +8,10 @@ import { type Page, relatedPages } from "@/lib/pages"
  * <details> so every answer is in the prerendered HTML for crawlers, and the same questions
  * are exposed as FAQPage structured data by `pageSeo()`.
  */
-export function PageGuide({ page }: { page: Page }) {
-  const related = relatedPages(page)
+export function PageGuide({ page: registered }: { page: Page }) {
+  const { t, n } = useI18n()
+  const page = useLocalizedPage(registered)
+  const related = relatedPages(registered)
   const guided =
     page.kind === "app" || page.kind === "surah" || page.kind === "dua" ? page : undefined
 
@@ -18,7 +21,9 @@ export function PageGuide({ page }: { page: Page }) {
         <div className="grid grid-cols-1 gap-12 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
           <section aria-labelledby="how-to-heading" className="space-y-5">
             <h2 id="how-to-heading" className="font-heading text-xl font-semibold tracking-tight">
-              {guided.kind === "app" ? "How it works" : `How to read ${guided.title}`}
+              {guided.kind === "app"
+                ? t("How it works", "কীভাবে ব্যবহার করবেন")
+                : t(`How to read ${guided.title}`, `${guided.title}: যেভাবে পড়বেন`)}
             </h2>
             <ol className="space-y-4">
               {guided.howTo.map((step, index) => (
@@ -27,7 +32,7 @@ export function PageGuide({ page }: { page: Page }) {
                     aria-hidden="true"
                     className="flex size-7 shrink-0 items-center justify-center rounded-full bg-primary/10 text-sm font-semibold text-primary tabular-nums ring-1 ring-primary/20"
                   >
-                    {index + 1}
+                    {n(index + 1)}
                   </span>
                   <p className="pt-0.5 text-sm text-pretty text-muted-foreground">{step}</p>
                 </li>
@@ -37,7 +42,7 @@ export function PageGuide({ page }: { page: Page }) {
 
           <section aria-labelledby="faq-heading" className="space-y-5">
             <h2 id="faq-heading" className="font-heading text-xl font-semibold tracking-tight">
-              Frequently asked questions
+              {t("Frequently asked questions", "সাধারণ জিজ্ঞাসা")}
             </h2>
             <div className="divide-y divide-border/60 rounded-xl bg-card ring-1 ring-foreground/10">
               {guided.faqs.map((faq) => (
@@ -62,7 +67,7 @@ export function PageGuide({ page }: { page: Page }) {
       {related.length > 0 ? (
         <section aria-labelledby="related-heading" className="space-y-5">
           <h2 id="related-heading" className="font-heading text-xl font-semibold tracking-tight">
-            {page.kind === "post" ? "আরও পড়ুন" : "Keep reading"}
+            {page.kind === "post" ? "আরও পড়ুন" : t("Keep reading", "আরও দেখুন")}
           </h2>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {related.map((p) => (

@@ -1,5 +1,6 @@
 import { ArrowUp } from "lucide-react"
 import { useEffect, useState } from "react"
+import { useI18n } from "@/components/locale-provider"
 import { useAudio } from "@/components/reader-provider"
 import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
@@ -8,6 +9,7 @@ import { cn } from "@/lib/utils"
 export function BackToTop() {
   const [visible, setVisible] = useState(false)
   const { track } = useAudio()
+  const { t } = useI18n()
 
   useEffect(() => {
     const update = () => setVisible(window.scrollY > 900)
@@ -21,7 +23,7 @@ export function BackToTop() {
     <Button
       variant="outline"
       size="icon-lg"
-      aria-label="Back to top"
+      aria-label={t("Back to top", "ওপরে ফিরুন")}
       className={cn(
         "fixed right-4 z-30 rounded-full bg-background/90 shadow-md backdrop-blur",
         track ? "bottom-24" : "bottom-6"

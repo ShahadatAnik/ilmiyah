@@ -1,26 +1,29 @@
 import { createFileRoute, Link } from "@tanstack/react-router"
 import { Globe } from "lucide-react"
 import { FacebookIcon, YouTubeIcon } from "@/components/icons"
+import { useI18n, useLocalizedPage } from "@/components/locale-provider"
 import { IconTile, PageLayout } from "@/components/page-layout"
 import { WritersSkeleton } from "@/components/skeletons"
 import { writers } from "@/content/writers"
 import { pageByPath, postPages } from "@/lib/pages"
 import { indexSeo } from "@/lib/seo"
 
-const page = pageByPath.writers
+const registered = pageByPath.writers
 const icons = { Website: Globe, Facebook: FacebookIcon, YouTube: YouTubeIcon } as const
 
 export const Route = createFileRoute("/writers")({
-  head: () => indexSeo(page, []),
+  head: ({ match }) => indexSeo(registered, [], match.context.locale),
   component: Writers,
   pendingComponent: WritersSkeleton,
 })
 
 function Writers() {
+  const { t } = useI18n()
+  const page = useLocalizedPage(registered)
   return (
     <PageLayout
       crumb={page.title}
-      title="Writers and sources"
+      title={t("Writers and sources", "লেখক ও উৎস")}
       description={page.description}
       media={<IconTile icon={page.icon} />}
       width="reading"
@@ -58,7 +61,7 @@ function Writers() {
                         className="inline-flex items-center gap-2 rounded-full px-3 py-1.5 text-sm ring-1 ring-foreground/15 transition-colors outline-none hover:bg-accent focus-visible:ring-3 focus-visible:ring-ring/50"
                       >
                         <Icon className="size-4" />
-                        {link.label}
+                        {link.label === "Website" ? t("Website", "ওয়েবসাইট") : link.label}
                       </a>
                     </li>
                   )
@@ -67,7 +70,7 @@ function Writers() {
               {articles.length > 0 ? (
                 <div className="mt-5 border-t border-border/60 pt-4">
                   <h3 className="mb-2 text-sm font-medium text-muted-foreground">
-                    Articles on ILMIYAH
+                    {t("Articles on ILMIYAH", "ইলমিয়াহতে প্রকাশিত প্রবন্ধ")}
                   </h3>
                   <ul lang="bn" className="space-y-1">
                     {articles.map((p) => (
